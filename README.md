@@ -9,12 +9,12 @@ Die App ist eine reine Web-App (HTML, CSS, JavaScript ohne Build-Schritt). Sie l
 | Bereich | Was es kann |
 |---|---|
 | **Training** (Start) | Nächste Einheit mit Animation, Liste aller Einheiten |
-| **Einheit** | Zeitleiste, eine Karte pro Station mit animierter Taktiktafel, Coaching-Punkte, Varianten, Trainer-Kniff, Anwesenheit, Materialcheck |
+| **Einheit** | Zeitleiste, eine Karte pro Station mit animierter Taktiktafel, Coaching-Punkte, Varianten, Trainer-Kniff, Anwesenheit, Materialcheck. „Bearbeiten“: Übungen entfernen, verschieben, Minuten ändern, Trinkpause dazu, Vorschlag wiederherstellen (King of the Court bleibt am Ende) |
 | **Trainingsmodus** | Große Stoppuhr pro Station, Ton und Vibration 1 Minute vor Ende und bei Zeitablauf, Bildschirm bleibt an |
 | **King of the Court** | Jedes Spiel 4 gegen 4 mit neu gemischten Teams. Die App wählt die Kinder mit den wenigsten Spielen, keine Viererkombination wiederholt sich (über alle Wochen), bis alle durch sind. Tore und Vorlagen pro Kind antippen, Spieluhr 3/4/5 Minuten |
 | **Rangliste** | Wertung pro Kind je Woche und gesamt: Sieg 3, Unentschieden 1, Tor 1, Vorlage 1. Podium, Trend, bisherige Teams, Sicherung (Datei oder Text) |
 | **Feedback** | Sterne, Daumen pro Übung, Notizen. „An Claude senden“ legt ein GitHub-Issue mit Label *Rückmeldung* an, das in die Planung der nächsten Woche einfließt |
-| **Übungen** | Bibliothek aller Übungen mit Filter nach Kategorie |
+| **Übungen** | Bibliothek mit rund 40 Hallenübungen für die E-Jugend, Filter nach Kategorie. „Zum Training“ fügt eine Übung per Knopfdruck in die nächste Einheit ein |
 | **Kader** | Namen der Kinder (bleiben nur auf dem Gerät gespeichert) |
 
 ## Aufs Handy holen
@@ -33,7 +33,7 @@ Lokal testen: `python3 -m http.server` im Ordner starten und `http://localhost:8
 
 ## Wochenplanung
 
-Jeden Freitagabend plant Claude automatisch die Einheit für den folgenden Montag: offene Issues mit Label *Rückmeldung* werden ausgewertet, die neue Einheit kommt in `js/sessions.js`, bei Bedarf neue Übungen in `js/drills.js`. Danach wird gepusht und GitHub Pages aktualisiert die App.
+Jeden Freitagabend legt Claude einen Vorschlag für den folgenden Montag an. Den Ablauf kannst du in der App frei umbauen; dein eigener Ablauf wird nur auf dem Handy gespeichert (`plans` im lokalen Speicher) und ersetzt dort den Vorschlag. Für den Vorschlag gilt: offene Issues mit Label *Rückmeldung* werden ausgewertet, die neue Einheit kommt in `js/sessions.js`, bei Bedarf neue Übungen in `js/drills.js`. Danach wird gepusht und GitHub Pages aktualisiert die App.
 
 ## Neue Woche anlegen
 

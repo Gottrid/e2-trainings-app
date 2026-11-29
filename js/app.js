@@ -13,7 +13,7 @@ const view = $('view');
 const KEY = 'e2app-v1';
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* privat-Modus */ } }
-const S = Object.assign({ kader: [], att: {}, liga: {}, checks: {}, notes: {}, rate: {}, kotc: {} }, load());
+const S = Object.assign({ kader: [], att: {}, liga: {}, checks: {}, notes: {}, rate: {}, kotc: {}, plans: {} }, load());
 
 /* ---------- Icons ---------- */
 const I = {
@@ -50,9 +50,34 @@ function nextSession() {
   const up = [...SESSIONS].filter(s => s.date >= t).sort((a, b) => a.date.localeCompare(b.date));
   return up[0] || sorted()[0];
 }
+/* ---------- Eigener Ablauf (nur auf diesem Gerät) ---------- */
+// S.plans[sessionId] ersetzt den Vorschlag aus sessions.js, sobald der Trainer etwas ändert.
+const planOf = s => S.plans[s.id] || s.plan;
+const isCustom = s => !!S.plans[s.id];
+const inPlan = (s, id) => planOf(s).some(p => p.d === id);
+function editPlan(s, fn) {
+  if (!S.plans[s.id]) S.plans[s.id] = JSON.parse(JSON.stringify(s.plan));
+  fn(S.plans[s.id]);
+  if (TM.s === s) TM.s = null;
+  save();
+}
+function addDrill(s, id) {
+  const d = drillById(id); if (!d || d.liga) return;
+  editPlan(s, p => { const k = p.findIndex(x => x.d === 'liga'); p.splice(k < 0 ? p.length : k, 0, { d: id, min: d.min }); });
+}
+function removeDrill(s, id) { editPlan(s, p => { const k = p.findIndex(x => x.d === id); if (k >= 0) p.splice(k, 1); }); }
+function toggleDrill(s, id) {
+  const on = inPlan(s, id);
+  if (on) removeDrill(s, id); else addDrill(s, id);
+  toast(on ? 'Aus dem Training entfernt' : 'Zum Training am ' + fmtDate(s.date, { weekday: 'short', day: 'numeric', month: 'numeric' }) + ' hinzugefügt');
+  return !on;
+}
+const shortDate = s => fmtDate(s.date, { weekday: 'short', day: '2-digit', month: '2-digit' });
+const addLabel = (s, on) => on ? '✓ Im Training' : '＋ Zum Training';
+
 function items(s) {
   let t = 0, no = 0;
-  return s.plan.map((p, i) => {
+  return planOf(s).map((p, i) => {
     let it;
     if (p.pause) it = { pause: true, min: p.pause, notes: p.notes || [], c: COL.blue, title: 'Trinkpause', cat: 'Pause' };
     else { const d = drillById(p.d); if (!d) throw new Error('Übung fehlt: ' + p.d); it = Object.assign({}, d, { min: p.min || d.min, c: CATS[d.cat], no: ++no }); if (p.regel) it.regel = p.regel; }
@@ -60,7 +85,7 @@ function items(s) {
     return it;
   });
 }
-const total = s => s.plan.reduce((a, p) => a + (p.pause || p.min || drillById(p.d).min), 0);
+const total = s => planOf(s).reduce((a, p) => a + (p.pause || p.min || drillById(p.d).min), 0);
 let toastT = null;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
 async function copy(text) {
@@ -113,7 +138,7 @@ function viewHome() {
   const s = nextSession();
   if (!s) { view.innerHTML = '<div class="empty" style="margin-top:24px">Noch keine Einheit angelegt.</div>'; return; }
   const its = items(s);
-  const cover = (s.cover && drillById(s.cover)) || its.find(i => !i.pause && i.cat !== 'Aufwärmen') || its.find(i => !i.pause);
+  const cover = (s.cover && inPlan(s, s.cover) && drillById(s.cover)) || its.find(i => !i.pause && i.cat !== 'Aufwärmen') || its.find(i => !i.pause);
   const isToday = s.date === todayStr();
   const counts = {}; DRILLS.forEach(d => { counts[d.cat] = (counts[d.cat] || 0) + 1; });
   view.innerHTML = `
@@ -134,7 +159,7 @@ function viewHome() {
     <div class="list">${sorted().map(x => sessionRow(x)).join('')}</div>
     <div class="sec-title"><h2>Übungsbibliothek</h2><a href="#uebungen">Alle ${DRILLS.length} ansehen</a></div>
     <div class="catgrid">${Object.keys(CATS).filter(c => counts[c]).map(c => `<a class="catcard" href="#uebungen" data-cat="${esc(c)}" style="--c:${CATS[c]}"><span>${esc(c)}</span><b>${counts[c]}</b></a>`).join('')}</div>
-    <footer class="foot"><span>E2 Training · Version 1.3.3</span><span>Jede Woche eine neue Einheit</span></footer>`;
+    <footer class="foot"><span>E2 Training · Version 1.4.0</span><span>Jede Woche eine neue Einheit</span></footer>`;
   mountDiagram(view.querySelector('.next-art svg'), cover.anim);
   $('homeStart').addEventListener('click', () => tmOpen(s.id));
   view.querySelectorAll('.catcard').forEach(a => a.addEventListener('click', () => { libFilter = a.dataset.cat; }));
@@ -166,11 +191,12 @@ function viewSession(id) {
       ${s.ansage ? `<blockquote class="speech"><small>Ansage zum Start</small>${esc(s.ansage)}</blockquote>` : ''}
     </section>
     <section class="tl-wrap" aria-label="Ablauf">
-      <div class="tl-title"><h3>Ablauf</h3><span>Tippen springt zur Station</span></div>
+      <div class="tl-title"><h3>Ablauf${isCustom(s) ? ' <small class="own">eigener</small>' : ''}</h3><button type="button" class="smallbtn alt" id="peToggle" aria-expanded="${peOpen}">${peOpen ? 'Fertig' : 'Bearbeiten'}</button></div>
       <nav class="tl">${its.map(it => it.pause
     ? `<a class="pause" href="#" data-jump="st-${it.idx}" style="--d:${it.min}" aria-label="Trinkpause, ${it.min} Minuten"></a>`
     : `<a href="#" data-jump="st-${it.idx}" style="--d:${it.min};--c:${it.c}" aria-label="Station ${it.no}: ${esc(it.title)}, ${it.min} Minuten"><b>${it.no}</b><span>${it.min}'</span></a>`).join('')}</nav>
       <div class="ticks">${ticks.map(m => `<span>${m}'</span>`).join('')}</div>
+      <div id="planEdit"${peOpen ? '' : ' hidden'}></div>
     </section>
     <section class="att" id="att"></section>
     <div id="stations"></div>
@@ -203,6 +229,8 @@ function viewSession(id) {
   });
   view.querySelectorAll('[data-jump]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const t = $(a.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
   $('startTM').addEventListener('click', () => tmOpen(s.id));
+  $('peToggle').addEventListener('click', () => { peOpen = !peOpen; refreshSession(s.id); });
+  if (peOpen) renderPlanEdit(s);
   renderAtt(s);
   // Material
   if (s.material) {
@@ -234,6 +262,44 @@ function viewSession(id) {
   $('ghFb').addEventListener('click', () => {
     $('ghFb').href = 'https://github.com/Gottrid/e2-trainings-app/issues/new?labels=' + encodeURIComponent('Rückmeldung') + '&title=' + encodeURIComponent('Rückmeldung ' + fmtDate(s.date, { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' – ' + s.title) + '&body=' + encodeURIComponent(fbText());
   });
+}
+
+/* ---------- Ablauf bearbeiten ---------- */
+let peOpen = false;
+function refreshSession(id) { const y = window.scrollY; cleanupView(); viewSession(id); window.scrollTo(0, y); }
+function renderPlanEdit(s) {
+  const box = $('planEdit'), its = items(s), sum = total(s);
+  const ligaAt = its.findIndex(i => i.liga);
+  box.innerHTML = `<p class="pe-hint">Ändern, verschieben, entfernen oder neue Übungen aus der Bibliothek dazunehmen. Gespeichert wird nur auf diesem Handy.</p>
+    <ol class="pe-list">${its.map((it, i) => {
+      const fixed = !!it.liga, last = i === its.length - 1, downBlocked = last || (ligaAt >= 0 && i + 1 === ligaAt);
+      return `<li style="--c:${it.pause ? '#5b7bb0' : it.c}" data-i="${i}">
+        <span class="n">${it.pause ? '·' : it.no}</span>
+        <span class="t"><b>${esc(it.title)}</b><small>${esc(it.pause ? 'Pause' : it.cat)}${fixed ? ' · bleibt am Ende' : ''}</small></span>
+        <span class="pe-ctl">
+          <button type="button" data-a="minus" aria-label="1 Minute weniger" ${it.min <= 1 ? 'disabled' : ''}>−</button><output>${it.min}'</output><button type="button" data-a="plus" aria-label="1 Minute mehr" ${it.min >= 60 ? 'disabled' : ''}>+</button>
+          <i class="sp"></i>
+          ${fixed ? '' : `<button type="button" data-a="up" aria-label="Nach oben" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" data-a="down" aria-label="Nach unten" ${downBlocked ? 'disabled' : ''}>↓</button><button type="button" data-a="del" class="del" aria-label="${esc(it.title)} entfernen">${I.x}</button>`}
+        </span></li>`;
+    }).join('')}</ol>
+    <div class="pe-sum ${sum === 90 ? 'ok' : 'off'}">Summe <b>${sum} Min</b>${sum === 90 ? ' · passt genau' : sum < 90 ? ' · noch ' + (90 - sum) + ' Min frei' : ' · ' + (sum - 90) + ' Min zu viel'}</div>
+    <div class="row" style="margin-top:12px"><a class="smallbtn" href="#uebungen" id="peAdd" style="text-decoration:none">＋ Übung hinzufügen</a><button type="button" class="smallbtn alt" id="pePause">＋ Trinkpause</button>${isCustom(s) ? '<button type="button" class="smallbtn alt" id="peReset">Vorschlag wiederherstellen</button>' : ''}</div>
+    ${isCustom(s) && s.material ? '<p class="pe-hint" style="margin-top:10px">Hinweis: Die Materialliste unten gehört zum ursprünglichen Vorschlag.</p>' : ''}`;
+  box.querySelector('.pe-list').addEventListener('click', e => {
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const i = +b.closest('li').dataset.i, a = b.dataset.a;
+    editPlan(s, p => {
+      const x = p[i];
+      if (a === 'minus' || a === 'plus') { const k = x.pause ? 'pause' : 'min'; const cur = x[k] || drillById(x.d).min; x[k] = Math.max(1, Math.min(60, cur + (a === 'plus' ? 1 : -1))); }
+      else if (a === 'up' && i > 0) { p.splice(i - 1, 0, p.splice(i, 1)[0]); }
+      else if (a === 'down' && i < p.length - 1 && p[i + 1].d !== 'liga') { p.splice(i + 1, 0, p.splice(i, 1)[0]); }
+      else if (a === 'del') { p.splice(i, 1); }
+    });
+    refreshSession(s.id);
+  });
+  $('peAdd').addEventListener('click', () => { libFilter = 'Alle'; });
+  $('pePause').addEventListener('click', () => { editPlan(s, p => { const k = p.findIndex(x => x.d === 'liga'); p.splice(k < 0 ? p.length : k, 0, { pause: 3, notes: ['Trinken und durchatmen.'] }); }); refreshSession(s.id); });
+  if ($('peReset')) $('peReset').addEventListener('click', () => { if (!confirm('Deine Änderungen verwerfen und den Vorschlag wiederherstellen?')) return; delete S.plans[s.id]; if (TM.s === s) TM.s = null; save(); refreshSession(s.id); toast('Vorschlag wiederhergestellt'); });
 }
 
 function drillCard(it, o) {
@@ -489,20 +555,30 @@ function viewRangliste() {
 let libFilter = 'Alle';
 function viewLibrary() {
   setTop(); setTab('uebungen');
+  const cur = nextSession();
+  const info = () => { if (!cur) return; const its = items(cur); $('pickInfo').textContent = its.filter(i => !i.pause).length + ' Übungen · ' + total(cur) + ' Min'; };
   const cats = ['Alle', ...Object.keys(CATS).filter(c => DRILLS.some(d => d.cat === c))];
   if (!cats.includes(libFilter)) libFilter = 'Alle';
   view.innerHTML = `<section class="hero" style="padding-bottom:0"><div><div class="eyebrow">Übungsbibliothek</div><h1 style="font-size:clamp(46px,11vw,80px)">Übungen</h1></div>
-    <p class="sub">Alle Übungen mit animierter Grafik. Tippe eine an für Ablauf, Coaching-Punkte und Varianten.</p></section>
+    <p class="sub">Alle Übungen mit animierter Grafik. Tippe eine an für Ablauf, Coaching-Punkte und Varianten. Mit „Zum Training“ kommt sie in deine nächste Einheit.</p></section>
+    ${cur ? `<a class="pick-bar" href="#einheit-${cur.id}"><span><small>Dein Training ${esc(shortDate(cur))}</small><b id="pickInfo"></b></span><span class="go">${I.go}</span></a>` : ''}
     <div class="filters" role="group" aria-label="Kategorie">${cats.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === libFilter}" style="--c:${CATS[c] || '#93A3C0'}">${c === 'Alle' ? '' : '<i></i>'}${esc(c)}</button>`).join('')}</div>
     <div class="lib" id="lib"></div>`;
   const paint = () => {
     cleanupView();
     const list = DRILLS.filter(d => libFilter === 'Alle' || d.cat === libFilter);
-    $('lib').innerHTML = list.map(d => `<a class="lcard" href="#uebung-${d.id}" style="--c:${CATS[d.cat]}"><div class="art"><svg role="img" aria-label="Animierte Grafik: ${esc(d.title)}" preserveAspectRatio="xMidYMid slice"></svg></div>
-      <div class="body"><div class="cat">${esc(d.cat)}${d.sub ? ' · ' + esc(d.sub) : ''}</div><h3>${esc(d.title)}</h3><p>${esc(d.goal)}</p><div class="meta"><span class="chip">${d.min} Min</span>${d.ort.map(o => `<span class="chip">${esc(o)}</span>`).join('')}</div></div></a>`).join('');
+    $('lib').innerHTML = list.map(d => { const on = cur && inPlan(cur, d.id); return `<div class="lcard${on ? ' in' : ''}" style="--c:${CATS[d.cat]}"><a class="lcard-link" href="#uebung-${d.id}"><div class="art"><svg role="img" aria-label="Animierte Grafik: ${esc(d.title)}" preserveAspectRatio="xMidYMid slice"></svg></div>
+      <div class="body"><div class="cat">${esc(d.cat)}${d.sub ? ' · ' + esc(d.sub) : ''}</div><h3>${esc(d.title)}</h3><p>${esc(d.goal)}</p><div class="meta"><span class="chip">${d.min} Min</span>${d.ort.map(o => `<span class="chip">${esc(o)}</span>`).join('')}</div></div></a>
+      ${cur && !d.liga ? `<button type="button" class="addbtn" data-add="${d.id}" aria-pressed="${on}">${addLabel(cur, on)}</button>` : ''}</div>`; }).join('');
     $('lib').querySelectorAll('svg').forEach((svg, i) => mountDiagram(svg, list[i].anim));
     view.querySelectorAll('.filters button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === libFilter));
+    info();
   };
+  $('lib').addEventListener('click', e => {
+    const b = e.target.closest('button[data-add]'); if (!b || !cur) return;
+    const on = toggleDrill(cur, b.dataset.add);
+    b.setAttribute('aria-pressed', on); b.textContent = addLabel(cur, on); b.closest('.lcard').classList.toggle('in', on); info();
+  });
   view.querySelector('.filters').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; libFilter = b.dataset.c; paint(); });
   paint();
 }
@@ -511,11 +587,19 @@ function viewDrill(id) {
   if (!d) { location.hash = '#uebungen'; return; }
   setTop(['#uebungen', 'Übungen']); setTab('uebungen');
   const it = Object.assign({}, d, { c: CATS[d.cat] });
-  const used = sorted().filter(s => s.plan.some(p => p.d === id));
+  const used = sorted().filter(s => inPlan(s, id));
+  const cur = nextSession();
   view.innerHTML = `<div style="height:6px"></div>${drillCard(it, { id: 'drill-' + id })}
+    ${cur && !d.liga ? `<div class="row" style="margin-top:14px"><button type="button" class="btn btn-primary addbig" id="addCur" aria-pressed="${inPlan(cur, id)}"></button></div>` : ''}
     <div class="sec-title"><h2>Eingesetzt in</h2></div>
     ${used.length ? `<div class="list">${used.map(sessionRow).join('')}</div>` : '<div class="empty">Noch in keiner Einheit eingeplant.</div>'}`;
   wireCard($('drill-' + id), it);
+  const ab = $('addCur');
+  if (ab) {
+    const paint = () => { const on = inPlan(cur, id); ab.setAttribute('aria-pressed', on); ab.textContent = on ? '✓ Im Training ' + shortDate(cur) + ' · entfernen' : '＋ Zum Training ' + shortDate(cur); };
+    paint();
+    ab.addEventListener('click', () => { toggleDrill(cur, id); paint(); });
+  }
 }
 
 /* ================= Kader ================= */

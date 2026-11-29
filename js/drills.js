@@ -443,6 +443,798 @@ function A_welle() {
   };
 }
 
+/* ---------- Bibliothek: Aufwärmen und Technik ---------- */
+// Weitere Übungen: Aufwärmen und Technik (Halle, E-Jugend)
+
+/* ---------- Hilfen ---------- */
+// Punkt seitlich neben dem Spieler (rechts in Laufrichtung)
+function sideOf(fn, d) {
+  return t => {
+    const p = fn(t), q = fn(t + .12); let dx = q[0] - p[0], dy = q[1] - p[1]; const L = Math.hypot(dx, dy) || 1;
+    return [p[0] - dy / L * d, p[1] + dx / L * d];
+  };
+}
+// Ball vor dem Fuß, im Stand zur Mitte gedreht (keine Sprünge zwischen Laufen und Stehen)
+function ballFace(fn, c, dist) {
+  return t => {
+    const p = fn(t), a = fn(t - .15), b = fn(t + .15);
+    const cx = c[0] - p[0], cy = c[1] - p[1], cl = Math.hypot(cx, cy) || 1;
+    const vx = (b[0] - a[0]) + 1.5 * cx / cl, vy = (b[1] - a[1]) + 1.5 * cy / cl, L = Math.hypot(vx, vy) || 1;
+    return [p[0] + vx / L * dist, p[1] + vy / L * dist];
+  };
+}
+const TAIL = '#2CC46E';
+
+/* ================= Animationen ================= */
+
+function A_schwaenzchen() {
+  const loop = 10;
+  const up = [], lo = [];
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * 2 * Math.PI;
+    up.push([200 + 62 * Math.cos(a), 62 + 30 * Math.sin(a) + (i % 2 ? 2 : -2)]);
+    lo.push([200 + 62 * Math.cos(-a), 138 + 30 * Math.sin(-a) + (i % 2 ? -2 : 2)]);
+  }
+  const fU = o => spline(up, loop, o), fL = o => spline(lo, loop, o);
+  const V1 = fU(0), C1 = fU(-.09), U3 = fU(.5), U4 = fU(.41);
+  const V2 = fL(.2), C2 = fL(.11), L3 = fL(.7), L4 = fL(.61);
+  const tail = fn => ballOf(fn, -9);
+  const steal = (V, C, t0) => {
+    const tv = tail(V), sc = sideOf(C, 9);
+    return t => { if (t < t0 || t > t0 + 2) return tv(t); const k = Math.min(1, (t - t0) / .4); const a = tv(t), b = sc(t); return [lerp(a[0], b[0], k), lerp(a[1], b[1], k)]; };
+  };
+  const opS = (t0, back) => k1([[0, 1], [t0 + 1.2, 1], [t0 + 1.6, 0], [back, 0], [back + .6, 1], [loop, 1]]);
+  const players = [
+    { kind: 'p', color: 'blue', label: '1', pos: V1 }, { kind: 'p', color: 'red', label: '1', pos: C1 },
+    { kind: 'p', color: 'blue', label: '2', pos: U3 }, { kind: 'p', color: 'red', label: '2', pos: U4 },
+    { kind: 'p', color: 'red', label: '3', pos: V2 }, { kind: 'p', color: 'blue', label: '3', pos: C2 },
+    { kind: 'p', color: 'red', label: '4', pos: L3 }, { kind: 'p', color: 'blue', label: '4', pos: L4 }];
+  const cards = [
+    { kind: 'card', fill: () => TAIL, pos: steal(V1, C1, 3), op: opS(3, 8) },
+    { kind: 'card', fill: () => TAIL, pos: steal(V2, C2, 5.5), op: opS(5.5, 9.2) }];
+  [C1, U3, U4, C2, L3, L4].forEach(fn => cards.push({ kind: 'card', fill: () => TAIL, pos: tail(fn) }));
+  const balls = [V1, C1, U3, U4, V2, C2, L3, L4].map(fn => ({ kind: 'ball', pos: ballOf(fn, 5) }));
+  return {
+    loop, vb: '96 -14 208 216', hall: true,
+    statics: g => { zone(g, 110, 20, 180, 160); [[110, 20], [290, 20], [110, 180], [290, 180]].forEach(p => cone(g, p[0], p[1])); txt(g, 286, 192, '20 × 18 m', 6, 'end'); },
+    hud: t => {
+      const h = t >= 3 && t < 4.6 ? { txt: 'Rot klaut ein Leibchen!', col: COL.red } : t >= 5.5 && t < 7.1 ? { txt: 'Blau schlägt zurück!', col: COL.blue } : t >= 8 ? { txt: 'Leibchen wieder hinten rein', col: COL.green } : { txt: 'Dribbeln und Leibchen jagen', col: COL.yellow };
+      h.score = 'ROT ' + (t >= 3.4 ? 1 : 0) + ' : ' + (t >= 5.9 ? 1 : 0) + ' BLAU'; return h;
+    },
+    actors: [...cards, ...players, ...balls]
+  };
+}
+
+function A_zahlentore() {
+  const loop = 8, pts = [];
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * Math.PI; pts.push([200 + 58 * Math.sin(a), 100 + 40 * Math.cos(a)]); }
+  const cols = ['blue', 'red', 'yellow', 'green'];
+  const kids = cols.map((c, k) => spline(pts, loop, -(1.5 + .5 * k) / loop));
+  return {
+    loop, vb: '96 -14 208 216', hall: true,
+    statics: g => {
+      zone(g, 120, 26, 160, 150);
+      gate(g, 200, 60, 'v', 10); gate(g, 282, 60, 'h', 8); gate(g, 200, 140, 'v', 10); gate(g, 118, 140, 'h', 8);
+      txt(g, 200, 44, '1', 10, 'middle', '#14213a'); txt(g, 282, 52, '2', 10, 'middle', '#14213a'); txt(g, 200, 166, '3', 10, 'middle', '#14213a'); txt(g, 118, 156, '4', 10, 'middle', '#14213a');
+    },
+    hud: t => t < 4 ? { txt: 'Trainer ruft: Drei!', col: COL.yellow, big: t < .8 ? '3' : '' } : { txt: 'Trainer ruft: Eins!', col: COL.green, big: t < 4.8 ? '1' : '' },
+    actors: [{ kind: 'coach', label: 'T', pos: at([200, 188]) },
+      ...kids.map((fn, i) => ({ kind: 'p', color: cols[i], label: String(i + 1), pos: fn })),
+      ...kids.map(fn => ({ kind: 'ball', pos: ballOf(fn, 5) }))]
+  };
+}
+
+function A_brueckenwaechter() {
+  const loop = 9;
+  const B1 = kf([[0, 130, 60], [.4, 130, 60], [1.4, 170, 56], [2.2, 200, 48], [3.0, 232, 52], [3.8, 268, 60], [5.6, 270, 60], [5.61, 130, 60], [loop, 130, 60]]);
+  const B3 = kf([[0, 130, 140], [1.0, 130, 140], [2.0, 170, 145], [2.8, 200, 152], [3.6, 232, 148], [4.4, 268, 140], [5.6, 270, 140], [5.61, 130, 140], [loop, 130, 140]]);
+  const B2 = kf([[0, 130, 100], [2.6, 130, 100], [3.8, 176, 100], [4.3, 184, 100], [4.6, 182, 92], [5.4, 176, 60], [5.6, 176, 60], [5.61, 130, 100], [loop, 130, 100]]);
+  const G1 = kf([[0, 200, 80], [1.2, 200, 70], [2.2, 202, 68], [3.2, 200, 82], [4.0, 204, 98], [4.5, 204, 98], [5.5, 200, 90], [loop, 200, 80]]);
+  const G2 = kf([[0, 200, 120], [1.8, 200, 130], [2.8, 198, 134], [3.6, 200, 124], [loop, 200, 120]]);
+  const b1 = ballOf(B1, 5.5), b2 = ballOf(B2, 5.5), b3 = ballOf(B3, 5.5);
+  const ball1 = seq([[.4, at([135.5, 60])], [5.6, b1], [99, at([135.5, 60])]]);
+  const ball3 = seq([[1.0, at([135.5, 140])], [5.6, b3], [99, at([135.5, 140])]]);
+  const ball2 = seq([[2.6, at([135.5, 100])], [4.3, b2], [4.9, mv(b2(4.29), [188, 26], 4.3, 4.9)], [5.6, at([188, 26])], [99, at([135.5, 100])]]);
+  const op = k1([[0, 1], [5.0, 1], [5.5, 0], [8.2, 0], [8.8, 1], [loop, 1]]);
+  return {
+    loop, vb: '96 -14 208 216', hall: true,
+    statics: g => {
+      el('rect', { x: 175, y: 30, width: 50, height: 140, fill: 'rgba(255,200,61,.16)', stroke: 'rgba(20,33,58,.45)', 'stroke-width': .8, 'stroke-dasharray': '4 3' }, g);
+      zone(g, 110, 30, 180, 140); [[110, 30], [290, 30], [110, 170], [290, 170], [175, 30], [225, 30], [175, 170], [225, 170]].forEach(p => cone(g, p[0], p[1]));
+      txt(g, 140, 186, 'START', 6); txt(g, 200, 186, 'WÄCHTERZONE', 6); txt(g, 260, 186, 'ZIEL', 6);
+      arrow(g, 'drib', [[138, 60], [168, 56], [198, 48], [230, 52], [262, 59]]);
+    },
+    hud: t => {
+      const h = t < 2.6 ? { txt: 'Durch die Wächterzone!', col: COL.blue } : t < 4.3 ? { txt: 'Kopf hoch, Lücke suchen', col: COL.yellow } : t < 5.6 ? { txt: 'Ball weg: du wirst Wächter!', col: COL.red } : { txt: 'Neue Runde, alle zurück', col: COL.green };
+      h.score = 'DURCH ' + (t < 5.5 ? (t >= 3.8 ? 1 : 0) + (t >= 4.4 ? 1 : 0) : 2); return h;
+    },
+    actors: [{ kind: 'p', color: 'yellow', label: 'W', pos: G1 }, { kind: 'p', color: 'yellow', label: 'W', pos: G2 },
+      { kind: 'p', color: 'blue', label: '1', pos: B1, op }, { kind: 'p', color: 'blue', label: '2', pos: B2, op }, { kind: 'p', color: 'blue', label: '3', pos: B3, op },
+      { kind: 'ball', pos: ball1, op }, { kind: 'ball', pos: ball2, op }, { kind: 'ball', pos: ball3, op }]
+  };
+}
+
+function A_bankparcours() {
+  const loop = 8;
+  const lane = (y, s, col, extra) => {
+    const sl = ospline([[234, y], [246, y], [256, y + 11], [268, y], [278, y - 11], [289, y], [300, y + 11], [314, y]], 0, 2.6);
+    const ret = ospline([[338, y], [358, y], [370, y + s * 12], [360, y + s * 28], [320, y + s * 28], [280, y + s * 28], [250, y + s * 28], [228, y + s * 22], [220, y + s * 10], [224, y + s * 2], [234, y]], 3.2, loop);
+    const R = seq([[2.6, sl], [3.2, kf([[2.6, 314, y], [3.2, 338, y]], 'lin')], [99, ret]]);
+    const bR = ballOf(R, 5);
+    const ball = seq([[2.6, bR], [2.95, mv(bR(2.59), [343, y], 2.6, 2.95, 'lin')], [3.2, at([343, y])], [99, bR]]);
+    const mk = off => { const w = t => ((t + off) % loop + loop) % loop; return [{ kind: 'p', color: col, label: '', pos: t => R(w(t)) }, { kind: 'ball', pos: t => ball(w(t)) }]; };
+    const a = mk(extra), b = mk(extra + loop / 2);
+    return { runners: [a[0], b[0]], balls: [a[1], b[1]], R, w: t => ((t + extra) % loop + loop) % loop };
+  };
+  const red = lane(55, -1, 'red', 0), blue = lane(145, 1, 'blue', .5);
+  red.runners[0].label = '1'; red.runners[1].label = '2'; blue.runners[0].label = '1'; blue.runners[1].label = '2';
+  return {
+    loop, vb: '192 -14 226 222', hall: true,
+    statics: g => {
+      [55, 145].forEach(y => {
+        [256, 278, 300].forEach(x => cone(g, x, y)); cone(g, 374, y); cone(g, 234, y);
+        el('rect', { x: 322, y: y - 18, width: 8, height: 36, rx: 1.5, fill: '#8a5a2b', stroke: '#5e3b1a', 'stroke-width': 1 }, g);
+      });
+      txt(g, 326, 89, 'LANGBANK', 5.5); txt(g, 326, 120, 'LANGBANK', 5.5);
+      arrow(g, 'pass', [[320, 58], [340, 58]]);
+      txt(g, 210, 206, 'Rot gegen Blau: jede fertige Runde ist ein Punkt', 6, 'start');
+    },
+    hud: t => { const u = red.w(t); return u < 2.6 ? { txt: 'Slalom, Ball eng am Fuß', col: COL.blue } : u < 3.2 ? { txt: 'Ball unter der Bank, selbst drüber', col: COL.yellow } : u < 4.4 ? { txt: 'Sohle-Stopp am Hütchen, Wende', col: COL.orange } : { txt: 'Außen zurück, der Nächste läuft', col: COL.green }; },
+    actors: [{ kind: 'p', color: 'red', label: '3', pos: at([214, 80]) }, { kind: 'p', color: 'blue', label: '3', pos: at([214, 120]) },
+      ...red.runners, ...blue.runners, ...red.balls, ...blue.balls]
+  };
+}
+
+function A_sohlenschule() {
+  const loop = 6;
+  const kid = (cx, cy, ax, ay) => {
+    const px = -ay, py = ax, s = (cx + cy) % 2 ? 1 : -1;
+    const pos = t => {
+      if (t < 1.2) { const u = t / 1.2; return [cx - ax * 20 + ax * 40 * u, cy - ay * 20 + ay * 40 * u]; }
+      if (t < 1.5) return [cx + ax * 20, cy + ay * 20];
+      if (t < 2.5) { const u = (t - 1.5); return [cx + ax * 20 * (1 - u), cy + ay * 20 * (1 - u)]; }
+      if (t < 3.0) return [cx, cy];
+      if (t < 4.2) { const u = (t - 3) / 1.2; return [cx - ax * 20 * u, cy - ay * 20 * u]; }
+      if (t < 5.4) { const r = Math.sin((t - 4.2) / 1.2 * Math.PI) * 10 * s; return [cx - ax * 20 + px * r, cy - ay * 20 + py * r]; }
+      return [cx - ax * 20, cy - ay * 20];
+    };
+    const ang = t => t < 2.5 ? 0 : t < 3.0 ? Math.PI * (t - 2.5) / .5 : t < 5.4 ? Math.PI : Math.PI + Math.PI * (t - 5.4) / .6;
+    const ball = t => { const p = pos(t), a = ang(t), c = Math.cos(a), sn = Math.sin(a); const dx = ax * c - ay * sn, dy = ax * sn + ay * c; return [p[0] + dx * 6, p[1] + dy * 6]; };
+    return { pos, ball };
+  };
+  const K = [[150, 50, 1, 0], [250, 50, -1, 0], [150, 100, -1, 0], [250, 100, 1, 0], [150, 150, 1, 0], [250, 150, -1, 0]].map(a => kid(...a));
+  const cols = ['blue', 'red', 'yellow', 'green', 'violet', 'blue'];
+  return {
+    loop, vb: '96 -14 208 216', hall: true,
+    statics: g => { zone(g, 110, 22, 180, 156); [[110, 22], [290, 22], [110, 178], [290, 178]].forEach(p => cone(g, p[0], p[1])); txt(g, 200, 192, 'Jedes Kind mit Ball · alle gleichzeitig', 6); },
+    hud: t => t < 1.2 ? { txt: 'Dribbeln mit der Sohle', col: COL.blue } : t < 1.5 ? { txt: 'Stopp: Sohle auf den Ball', col: COL.red } : t < 2.5 ? { txt: 'Sohle zurückziehen', col: COL.yellow } : t < 3.0 ? { txt: 'Wende mit der Sohle', col: COL.orange } : t < 4.2 ? { txt: 'In die neue Richtung', col: COL.blue } : t < 5.4 ? { txt: 'Ball seitlich rollen', col: COL.violet } : { txt: 'Wende und von vorn', col: COL.orange },
+    actors: [...K.map((k, i) => ({ kind: 'p', color: cols[i], label: String(i + 1), pos: k.pos })), ...K.map(k => ({ kind: 'ball', pos: k.ball }))]
+  };
+}
+
+function A_jonglier() {
+  const loop = 8;
+  const h = u => { u = ((u % .8) + .8) % .8 / .8; return u < .5 ? 4 * 16 * (u / .5) * (1 - u / .5) : 4 * 3 * ((u - .5) / .5) * (1 - (u - .5) / .5); };
+  const pair = (y, off, n) => {
+    const A = [172, y], B = [228, y];
+    const ball = t => {
+      if (t < 3.6) return [180, y + 3 - h(t)];
+      if (t < 4.0) { const k = (t - 3.6) / .4; return [lerp(180, 220, k), y + 3]; }
+      if (t < 7.6) return [220, y + 3 - h(t - 4)];
+      const k = (t - 7.6) / .4; return [lerp(220, 180, k), y + 3];
+    };
+    const w = t => ((t + off) % loop + loop) % loop;
+    return [{ kind: 'p', color: 'blue', label: n, pos: at(A) }, { kind: 'p', color: 'red', label: n, pos: at(B) }, { kind: 'ball', pos: t => ball(w(t)) }];
+  };
+  const P = [pair(55, 0, '1'), pair(100, .3, '2'), pair(145, .6, '3')];
+  const cnt = t => t < 3.6 ? Math.floor(t / .8) + 1 : t >= 4 && t < 7.6 ? Math.floor((t - 4) / .8) + 1 : t < 4 ? 5 : 5;
+  return {
+    loop, vb: '96 -14 208 216', hall: true,
+    statics: g => {
+      zone(g, 140, 30, 120, 140); [[140, 30], [260, 30], [140, 170], [260, 170]].forEach(p => cone(g, p[0], p[1]));
+      [55, 100, 145].forEach(y => el('line', { x1: 186, y1: y + 10, x2: 214, y2: y + 10, stroke: 'rgba(20,33,58,.4)', 'stroke-width': .8, 'stroke-dasharray': '2 2' }, g));
+      txt(g, 200, 186, 'Aufprall erlaubt · Partner zählt laut', 6);
+    },
+    hud: t => { const x = t < 3.6 ? { txt: 'Blau jongliert, Rot zählt', col: COL.blue } : t < 4 ? { txt: 'Fehler? Ball zum Partner', col: COL.yellow } : t < 7.6 ? { txt: 'Rot jongliert, Blau zählt', col: COL.red } : { txt: 'Wechsel', col: COL.yellow }; x.score = 'ZÄHLEN ' + cnt(t); return x; },
+    actors: [P[0][0], P[0][1], P[1][0], P[1][1], P[2][0], P[2][1], P[0][2], P[1][2], P[2][2]]
+  };
+}
+
+function A_wandannahme() {
+  const loop = 6.4;
+  const rep = (x0, d) => {
+    const ret = ospline([[x0 + 44 * d, 152], [x0 + 48 * d, 138], [x0 + 30 * d, 130], [x0 + 10 * d, 132], [x0, 138], [x0, 150]], 2.0, 3.2);
+    const drib = ospline([[x0 + 10 * d, 160], [x0 + 30 * d, 155], [x0 + 44 * d, 152]], 1.25, 2.0);
+    const P = seq([[.4, at([x0, 150])], [1.0, kf([[.4, x0, 150], [1.0, x0, 156]])], [1.25, kf([[1.0, x0, 156], [1.25, x0 + 10 * d, 160]], 'lin')], [2.0, drib], [99, ret]]);
+    const bP = ballOf(P, 5.5);
+    const B = seq([[.25, at([x0, 155.5])], [.6, mv([x0, 155.5], [x0, 196], .25, .6, 'lin')], [1.0, mv([x0, 196], [x0 + 4 * d, 166], .6, 1.0)],
+      [1.25, mv([x0 + 4 * d, 166], [x0 + 15.5 * d, 161], 1.0, 1.25)], [99, bP]]);
+    return { P, B };
+  };
+  const st = (x0, off) => {
+    const r1 = rep(x0, 1), r2 = rep(x0, -1);
+    const w = t => ((t + off) % loop + loop) % loop;
+    const P = t => { const u = w(t); return u < 3.2 ? r1.P(u) : r2.P(u - 3.2); };
+    const B = t => { const u = w(t); return u < 3.2 ? r1.B(u) : r2.B(u - 3.2); };
+    return [P, B];
+  };
+  const S = [st(110, 0), st(200, .35), st(290, .7)];
+  return {
+    loop, vb: '50 96 300 126', hall: true,
+    statics: g => {
+      el('rect', { x: 50, y: 200, width: 300, height: 10, fill: '#3a3f4b' }, g); txt(g, 200, 207.5, 'HALLENWAND ODER UMGEDREHTE LANGBANK', 5, 'middle', 'rgba(255,255,255,.85)');
+      [110, 200, 290].forEach(x => { gate(g, x - 30, 155, 'v', 8); gate(g, x + 30, 155, 'v', 8); });
+      arrow(g, 'pass', [[110, 158], [110, 194]]); arrow(g, 'pass', [[112, 194], [114, 168]]); arrow(g, 'drib', [[122, 160], [148, 154]]);
+    },
+    hud: t => { const u = t % 3.2; return u < .6 ? { txt: 'Fester Pass an die Wand', col: '#fff' } : u < 1.25 ? { txt: 'Annahme gleich zur Seite', col: COL.yellow } : u < 2.0 ? { txt: 'Durchs Tor dribbeln', col: COL.blue } : { txt: 'Zurück, jetzt zur anderen Seite', col: COL.green }; },
+    actors: [...S.map((s, i) => ({ kind: 'p', color: ['red', 'blue', 'yellow'][i], label: String(i + 1), pos: s[0] })), ...S.map(s => ({ kind: 'ball', pos: s[1] }))]
+  };
+}
+
+function A_fintenkreuz() {
+  const T = 3.2, loop = 4 * T, C = [200, 100];
+  const rot = (p, k) => { let x = p[0] - C[0], y = p[1] - C[1]; for (let i = 0; i < k; i++) { const nx = -y; y = x; x = nx; } return [C[0] + x, C[1] + y]; };
+  const F = [138, 100], Bk = [120, 100];
+  const RUN = [[138, 100], [160, 100], [174, 95], [186, 110], [200, 118], [214, 114], [238, 106], [258, 116], [274, 113], [280, 100]];
+  const runFn = k => ospline(RUN.map(p => rot(p, k)), .2, 2.8);
+  const upFn = k => { const b = rot(Bk, k), f = rot(F, k); return kf([[0, b[0], b[1]], [.3, b[0], b[1]], [.9, f[0], f[1]], [T, f[0], f[1]]]); };
+  const actors = [], balls = [], cols = ['red', 'yellow', 'blue', 'green'];
+  for (let side = 0; side < 4; side++) for (const front of [true, false]) {
+    const segs = []; let k = side, fr = front;
+    for (let c = 0; c < 4; c++) { segs.push(fr ? runFn(k) : upFn(k)); if (fr) { k = (k + 2) % 4; fr = false; } else fr = true; }
+    const pos = t => { t = ((t % loop) + loop) % loop; const c = Math.min(3, Math.floor(t / T)); return segs[c](t - c * T); };
+    actors.push({ kind: 'p', color: cols[side], label: '', pos });
+    balls.push({ kind: 'ball', pos: ballFace(pos, C, 6) });
+  }
+  return {
+    loop, vb: '96 -14 208 216', hall: true,
+    statics: g => {
+      el('circle', { cx: 200, cy: 100, r: 22, fill: 'none', stroke: 'rgba(20,33,58,.35)', 'stroke-width': .8, 'stroke-dasharray': '3 3' }, g);
+      cone(g, 200, 100); txt(g, 200, 196, 'Alle laufen gleichzeitig · immer rechts vorbei', 6);
+    },
+    hud: t => { const u = t % T; return u < .9 ? { txt: 'Andribbeln aufs Hütchen', col: COL.blue } : u < 1.4 ? { txt: 'Finte!', col: COL.yellow } : u < 2.8 ? { txt: 'Rechts vorbei, zur Gruppe gegenüber', col: COL.green } : { txt: 'Hinten anstellen', col: COL.orange }; },
+    actors: actors.concat(balls)
+  };
+}
+
+/* ================= Übungen ================= */
+
+/* ---------- Bibliothek: Passspiel und Torschuss ---------- */
+// Zusatz-Übungen: Passspiel und Torschuss (Halle, E-Jugend)
+
+const md = (a, n) => ((a % n) + n) % n;
+const unit = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); return [dx / L, dy / L]; };
+const add = (p, u, d) => [p[0] + u[0] * d, p[1] + u[1] * d];
+
+/* ---------- Hütchen-Treffpass ---------- */
+function A_passtreffer() {
+  const loop = 4, ys = [40, 64, 88, 112, 136, 160], HIT = .41;
+  const players = [], cones = [], balls = [];
+  ys.forEach((y, i) => {
+    const col = i % 2 ? 'blue' : 'red', off = i * .67, w = t => md(t + off, loop);
+    const ball = seq([[.2, at([165, y])], [.9, mv([165, y], [235, y], .2, .9)], [2.0, at([235, y])], [2.7, mv([235, y], [165, y], 2.0, 2.7)], [99, at([165, y])]]);
+    const cp = kf([[0, 200, y], [HIT, 200, y], [.8, 211, y - 5], [2.9, 211, y - 5], [2.91, 200, y], [loop, 200, y]]);
+    const cop = k1([[0, 1], [.5, 1], [.9, 0], [3.0, 0], [3.5, 1], [loop, 1]]);
+    players.push({ kind: 'p', color: col, label: String(Math.floor(i / 2) + 1), pos: at([158, y]) }, { kind: 'p', color: col, label: String(Math.floor(i / 2) + 1), pos: at([242, y]) });
+    cones.push({ kind: 'cone', pos: t => cp(w(t)), op: t => cop(w(t)) });
+    balls.push({ kind: 'ball', pos: t => ball(w(t)) });
+  });
+  const hits = (t, par) => ys.filter((y, i) => i % 2 === par && md(HIT - i * .67, loop) <= t).length;
+  return {
+    loop, vb: '96 -14 208 216', hall: true,
+    statics: g => {
+      [170, 230].forEach(x => { el('line', { x1: x, y1: 32, x2: x, y2: 168, stroke: 'rgba(20,33,58,.55)', 'stroke-width': 1, 'stroke-dasharray': '4 3' }, g); txt(g, x, 26, 'PASSLINIE', 5); });
+      txt(g, 200, 186, '6 Paare · 8 m Abstand · Hütchen in der Mitte', 6);
+    },
+    hud: t => ({ txt: t < 2 ? 'Pass aufs Hütchen in der Mitte' : 'Treffer = 1 Punkt fürs Team', col: t < 2 ? '#fff' : COL.orange, score: 'ROT ' + hits(t, 0) + ' : ' + hits(t, 1) + ' BLAU' }),
+    actors: [...cones, ...players, ...balls]
+  };
+}
+
+/* ---------- Banden-Doppelpass-Lauf ---------- */
+function A_bandenpass() {
+  const loop = 6, lane = 32, cs = [110, 210, 310];
+  const K = [[0, 40, lane], [.8, 88, lane]];
+  cs.forEach((c, i) => {
+    const t0 = .8 + i * 1.6;
+    K.push([t0 + .3, c, lane + 14], [t0 + .6, c + 20, lane]);
+    K.push(i < 2 ? [t0 + 1.6, cs[i + 1] - 22, lane] : [5.0, 356, lane]);
+  });
+  K.push([5.3, 356, lane], [5.31, 40, lane], [loop, 40, lane]);
+  const P = kf(K, 'lin'), bP = ballOf(P, 6);
+  const parts = [[.8, bP]];
+  cs.forEach((c, i) => {
+    const t0 = .8 + i * 1.6;
+    parts.push([t0 + .25, mv(bP(t0 - .01), [c - 3, 1], t0, t0 + .25, 'lin')], [t0 + .6, mv([c - 3, 1], bP(t0 + .6), t0 + .25, t0 + .6)], [i < 2 ? t0 + 1.6 : 5.0, bP]);
+  });
+  parts.push([5.31, at(bP(4.99))], [99, at(bP(0))]);
+  const ball = seq(parts);
+  const op = k1([[0, 1], [5.0, 1], [5.3, 0], [5.6, 0], [loop, 1]]);
+  const mir = f => t => { const p = f(t); return [400 - p[0], 200 - p[1]]; };
+  const actors = [], balls = [];
+  [['red', 0, x => x], ['blue', 1.5, mir]].forEach(([col, base, tf]) => {
+    [0, 3].forEach((o, k) => {
+      const w = t => md(t + base + o, loop);
+      actors.push({ kind: 'p', color: col, label: String(k + 1), pos: tf(t => P(w(t))), op: t => op(w(t)) });
+      balls.push({ kind: 'ball', pos: tf(t => ball(w(t))), op: t => op(w(t)) });
+    });
+    actors.push({ kind: 'p', color: col, label: '3', pos: tf(at([40, 62])) }, { kind: 'p', color: col, label: '4', pos: tf(at([40, 88])) });
+  });
+  const runs = t => [0, 1.5].map(b => [0, 3].filter(o => md(5.0 - b - o, loop) <= t).length);
+  return {
+    loop, vb: '-14 -50 428 264', hall: true, scale: 1.3,
+    statics: g => {
+      el('rect', { x: -14, y: -11, width: 428, height: 9, fill: '#3a3f4b' }, g); txt(g, 408, -4.4, 'BANDE / HALLENWAND', 6, 'end', 'rgba(255,255,255,.85)');
+      el('rect', { x: -14, y: 202, width: 428, height: 9, fill: '#3a3f4b' }, g); txt(g, -8, 208.6, 'BANDE / HALLENWAND', 6, 'start', 'rgba(255,255,255,.85)');
+      cs.forEach(c => { cone(g, c, lane); cone(g, 400 - c, 200 - lane); });
+      arrow(g, 'drib', [[48, lane], [82, lane]]); arrow(g, 'pass', [[94, lane - 4], [107, 4]]); arrow(g, 'pass', [[113, 4], [128, lane - 6]]); arrow(g, 'run', [[92, lane + 6], [110, lane + 16], [124, lane + 8]]);
+      txt(g, 200, 128, 'Rot oben, Blau unten · Hütchen alle 10 m', 8);
+    },
+    hud: t => { const r = runs(t); return { txt: md(t, 3) < 1.5 ? 'Pass an die Bande' : 'Abpraller mitnehmen, weiter!', col: md(t, 3) < 1.5 ? '#fff' : COL.yellow, score: 'ROT ' + r[0] + ' : ' + r[1] + ' BLAU' }; },
+    actors: [...actors, ...balls]
+  };
+}
+
+/* ---------- Dreieck-Passen mit Nachlaufen ---------- */
+function A_dreieck() {
+  const S = 1.0, loop = 12 * S;
+  const tri = (cx, cy, col, off) => {
+    const F = [[cx, cy - 34.6], [cx + 30, cy + 17.3], [cx - 30, cy + 17.3]];
+    const W = F.map((p, c) => { const q = F[(c + 1) % 3], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; return add(m, unit([cx, cy], m), 14); });
+    const kid = j => t => {
+      t = md(t + off, loop);
+      let s = Math.floor((t - .1) / S); s -= md(s - j, 4);
+      const c = md(s, 3), t0 = s * S + .1, t1 = (s + 1) * S + .75;
+      if (t >= t1) return F[(c + 1) % 3];
+      return ospline([F[c], W[c], F[(c + 1) % 3]], t0, t1)(t);
+    };
+    const rel = c => add(F[c], unit(F[c], F[(c + 1) % 3]), 6);
+    const arr = c => add(F[(c + 1) % 3], unit(F[c], F[(c + 1) % 3]), -6);
+    const ball = t => {
+      t = md(t + off, loop);
+      const s = Math.floor((t - .1) / S), c = md(s, 3), t0 = s * S + .1;
+      return t < t0 + .4 ? mv(rel(c), arr(c), t0, t0 + .4)(t) : mv(arr(c), rel((c + 1) % 3), t0 + .4, t0 + S, 'ease')(t);
+    };
+    return {
+      actors: [0, 1, 2, 3].map(j => ({ kind: 'p', color: col, label: String(j + 1), pos: kid(j) })),
+      ball: { kind: 'ball', pos: ball },
+      statics: g => { el('path', { d: 'M' + F.map(p => p.join(',')).join(' L') + 'Z', fill: 'rgba(255,255,255,.06)', stroke: 'rgba(20,33,58,.45)', 'stroke-width': .9, 'stroke-dasharray': '4 3' }, g); F.forEach(p => cone(g, p[0], p[1])); }
+    };
+  };
+  const T = [tri(100, 100, 'red', 0), tri(200, 100, 'blue', S / 3), tri(300, 100, 'yellow', 2 * S / 3)];
+  return {
+    loop, vb: '40 14 320 152',
+    statics: g => { T.forEach(x => x.statics(g)); txt(g, 200, 158, '3 Dreiecke · Seiten 6 m · je 4 Kinder', 7); },
+    hud: t => (t < loop / 2 ? { txt: 'Pass spielen und hinterherlaufen', col: '#fff' } : { txt: 'Außen herum zur nächsten Ecke', col: COL.yellow }),
+    actors: [...T.flatMap(x => x.actors), ...T.map(x => x.ball)]
+  };
+}
+
+/* ---------- Pass-Golf ---------- */
+function A_passgolf() {
+  const P = 2.0, loop = 6 * P;
+  const R = []; for (let k = 0; k < 6; k++) { const a = Math.PI + k * Math.PI / 3; R.push([200 + 120 * Math.cos(a), 100 + 56 * Math.sin(a)]); }
+  const r = k => R[md(k, 6)];
+  const pair = (col, off) => {
+    const kid = par => t => {
+      t = md(t + off, loop);
+      let m = Math.floor((t - .1) / P); m -= md(m - par, 2);
+      const t0 = m * P + .15, t1 = m * P + 1.85;
+      if (t >= t1) return r(m + 2);
+      return mv(r(m), r(m + 2), t0, t1, 'ease')(t);
+    };
+    const ball = t => {
+      t = md(t + off, loop);
+      const m = Math.floor((t - .1) / P), t0 = m * P + .1, u = unit(r(m), r(m + 1)), u2 = unit(r(m + 1), r(m + 2));
+      const a = add(r(m), u, 7), b = add(r(m + 1), u, -7), c = add(r(m + 1), u2, 7);
+      return t < t0 + .6 ? mv(a, b, t0, t0 + .6)(t) : mv(b, c, t0 + .6, t0 + P, 'ease')(t);
+    };
+    return [{ kind: 'p', color: col, label: '1', pos: kid(0) }, { kind: 'p', color: col, label: '2', pos: kid(1) }, { kind: 'ball', pos: ball }];
+  };
+  const A = pair('red', 0), B = pair('blue', 3 * P);
+  return {
+    loop, vb: '-14 -12 428 216', hall: true, scale: 1.3,
+    statics: g => {
+      for (let k = 0; k < 6; k++) {
+        const a = R[k], b = R[(k + 1) % 6], G = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], u = unit(a, b), n = [-u[1], u[0]];
+        cone(g, G[0] + n[0] * 10, G[1] + n[1] * 10); cone(g, G[0] - n[0] * 10, G[1] - n[1] * 10);
+        const o = add(G, unit([200, 100], G), 17);
+        txt(g, o[0], o[1] + 3, String(k + 1), 10, 'middle', '#fff');
+      }
+      arrow(g, 'pass', [add(R[0], unit(R[0], R[1]), 12), add(R[1], unit(R[0], R[1]), -12)]);
+      arrow(g, 'run', [add(R[0], unit(R[0], R[2]), 14), add(R[2], unit(R[0], R[2]), -14)]);
+      txt(g, 200, 186, 'Jedes Paar spielt alle 6 Tore · so wenig Pässe wie möglich', 8);
+    },
+    hud: t => { const m = md(Math.floor((t - .1) / P), 6); return { txt: 'Rot passt durch Tor ' + (m + 1), col: COL.red, score: 'SCHLÄGE ' + Math.max(0, Math.floor((t - .7) / P) + 1) }; },
+    actors: [A[0], A[1], B[0], B[1], A[2], B[2]]
+  };
+}
+
+/* ---------- Schuss-Biathlon ---------- */
+function A_biathlon() {
+  const loop = 8, START = [226, 160];
+  const D = ospline([[226, 160], [250, 139], [274, 163], [298, 139], [318, 142]], 0, 2.2);
+  const afterA = kf([[2.2, 318, 142], [2.6, 326, 138], [3.6, 326, 138]]);
+  const A = t => (t < 2.2 ? D(t) : t < 3.6 ? afterA(t) : START);
+  const pen = ospline([[318, 142], [314, 163], [310, 182], [296, 190], [286, 176], [298, 164], [314, 168]], 6.25, 7.4);
+  const B = t => (t < 4 ? START : t < 6.2 ? D(t - 4) : t < 6.25 ? D(2.2) : t < 7.6 ? pen(t) : START);
+  const bA = ballOf(A, 5.5), bB = ballOf(B, 5.5);
+  const ballA = seq([[2.3, bA], [2.65, mv(bA(2.19), [398, 96], 2.3, 2.65, 'lin')], [2.8, mv([398, 96], [405, 97], 2.65, 2.8)], [3.6, at([405, 97])], [99, at(bA(0))]]);
+  const ballB = seq([[4.0, at(bB(4.0))], [6.2, bB], [6.6, mv(bB(6.19), [398, 124], 6.2, 6.6, 'lin')], [7.0, mv([398, 124], [384, 142], 6.6, 7.0)], [7.45, at([384, 142])], [99, at(bB(4.0))]]);
+  const opA = k1([[0, 1], [3.2, 1], [3.6, 0], [7.6, 0], [loop, 1]]);
+  const opB = k1([[0, 0], [3.6, 0], [4.0, 1], [7.2, 1], [7.6, 0], [loop, 0]]);
+  const opBallB = k1([[0, 0], [3.6, 0], [4.0, 1], [7.0, 1], [7.4, 0], [loop, 0]]);
+  const GK = kf([[0, 391, 100], [2.35, 391, 100], [2.65, 392, 110], [3.4, 392, 110], [4.6, 391, 100], [6.3, 391, 100], [6.6, 392, 108], [7.2, 392, 108], [loop, 391, 100]]);
+  return {
+    loop, vb: '192 -14 226 222', hall: true,
+    statics: g => {
+      [250, 274, 298].forEach(x => cone(g, x, 151)); cone(g, 298, 177); txt(g, 316, 192, 'STRAFRUNDE', 5, 'start');
+      el('line', { x1: 326, y1: 40, x2: 326, y2: 168, stroke: 'rgba(20,33,58,.55)', 'stroke-width': 1, 'stroke-dasharray': '4 3' }, g); txt(g, 326, 34, 'SCHUSSLINIE', 5);
+      arrow(g, 'drib', [[230, 157], [250, 140], [274, 161], [298, 140], [314, 142]]); arrow(g, 'shot', [[330, 137], [396, 98]]);
+      txt(g, 228, 206, 'Zweites Team spiegelverkehrt am anderen Tor', 6, 'start');
+    },
+    hud: t => {
+      const h = t < 2.3 ? { txt: 'Dribbelrunde durch den Slalom', col: COL.blue } : t < 3.6 ? { txt: 'Treffer! Zurück zum Start', col: COL.green } : t < 6.2 ? { txt: 'Der Nächste startet', col: COL.blue } : { txt: 'Daneben: Strafrunde!', col: COL.red };
+      h.score = 'TREFFER ' + (t >= 2.75 ? 1 : 0); if (t >= 2.75 && t < 3.5) h.big = 'TOR!'; return h;
+    },
+    actors: [{ kind: 'p', color: 'blue', label: '3', pos: at([206, 180]) }, { kind: 'p', color: 'blue', label: '4', pos: at([206, 196]) },
+      { kind: 'p', color: 'yellow', label: 'TW', pos: GK },
+      { kind: 'p', color: 'blue', label: '1', pos: A, op: opA }, { kind: 'p', color: 'blue', label: '2', pos: B, op: opB },
+      { kind: 'ball', pos: ballA, op: opA }, { kind: 'ball', pos: ballB, op: opBallB }]
+  };
+}
+
+/* ---------- Abstauber ---------- */
+function A_nachschuss() {
+  const loop = 7;
+  const S = kf([[0, 296, 82], [.8, 318, 86], [1.6, 330, 84], [4.5, 332, 84], [4.51, 296, 82], [loop, 296, 82]]);
+  const N = kf([[0, 290, 140], [.8, 316, 130], [1.65, 344, 122], [1.8, 347, 121], [2.4, 352, 121], [4.5, 352, 121], [4.51, 290, 140], [loop, 290, 140]]);
+  const GK = kf([[0, 391, 100], [.9, 391, 100], [1.15, 389, 100], [1.6, 390, 96], [1.9, 392, 90], [4.0, 392, 90], [5.5, 391, 100], [loop, 391, 100]]);
+  const bS = ballOf(S, 5.5);
+  const ball = seq([[.8, bS], [1.15, mv(bS(.79), [382, 100], .8, 1.15, 'lin')], [1.65, mv([382, 100], [356, 119], 1.15, 1.65)], [1.8, at([356, 119])],
+    [2.1, mv([356, 119], [398, 111], 1.8, 2.1, 'lin')], [2.25, mv([398, 111], [405, 112], 2.1, 2.25)], [4.6, at([405, 112])], [99, at(bS(0))]]);
+  const op = k1([[0, 1], [4.0, 1], [4.5, 0], [6.4, 0], [loop, 1]]);
+  return {
+    loop, vb: '192 -14 226 222', hall: true,
+    statics: g => {
+      arrow(g, 'shot', [[326, 88], [380, 99]]); arrow(g, 'pass', [[380, 104], [360, 116]]); arrow(g, 'run', [[296, 137], [340, 124]]); arrow(g, 'shot', [[360, 117], [396, 111]]);
+      txt(g, 210, 206, 'Zweite Gruppe spiegelverkehrt am anderen Tor', 6, 'start');
+    },
+    hud: t => {
+      const h = t < 1.15 ? { txt: 'Fernschuss aufs Tor', col: COL.orange } : t < 1.8 ? { txt: 'Abpraller! Nachsetzen', col: COL.yellow } : t < 4.0 ? { txt: 'Abstauber ins leere Eck', col: COL.green } : { txt: 'Neues Paar, Rollen tauschen', col: COL.blue };
+      h.score = 'TORE ' + (t >= 2.2 ? 1 : 0); if (t >= 2.2 && t < 3.4) h.big = 'TOR!'; return h;
+    },
+    actors: [{ kind: 'p', color: 'red', label: '3', pos: at([214, 66]) }, { kind: 'p', color: 'red', label: '4', pos: at([214, 86]) }, { kind: 'p', color: 'red', label: '5', pos: at([214, 136]) },
+      { kind: 'p', color: 'yellow', label: 'TW', pos: GK },
+      { kind: 'p', color: 'red', label: '1', pos: S, op }, { kind: 'p', color: 'red', label: '2', pos: N, op }, { kind: 'ball', pos: ball, op }]
+  };
+}
+
+/* ---------- Torschuss-Kreisel ---------- */
+function A_torkreisel() {
+  const loop = 6, W = [300, 48];
+  const A = kf([[0, 214, 150], [.9, 256, 138], [1.85, 318, 112], [2.1, 326, 108], [2.6, 330, 106], [3.6, 330, 106], [3.61, 214, 150], [loop, 214, 150]]);
+  const bA = ballOf(A, 6);
+  const ball = seq([[.9, bA], [1.35, mv(bA(.89), [300, 61], .9, 1.35)], [1.5, at([300, 61])], [1.85, mv([300, 61], bA(1.85), 1.5, 1.85)], [2.1, bA],
+    [2.4, mv(bA(2.09), [398, 96], 2.1, 2.4, 'lin')], [2.55, mv([398, 96], [405, 97], 2.4, 2.55)], [3.6, at([405, 97])], [99, at(bA(0))]]);
+  const GK = kf([[0, 391, 100], [2.15, 391, 100], [2.45, 392, 111], [3.4, 392, 111], [4.6, 391, 100], [loop, 391, 100]]);
+  const op = k1([[0, 1], [3.2, 1], [3.6, 0], [5.4, 0], [loop, 1]]);
+  const mx = f => t => { const p = f(t); return [400 - p[0], p[1]]; };
+  const side = (col, tf) => [
+    { kind: 'p', color: 'yellow', label: 'TW', pos: tf(GK) }, { kind: 'p', color: col, label: 'W', pos: tf(at(W)) },
+    { kind: 'p', color: col, label: '2', pos: tf(at([226, 172])) }, { kind: 'p', color: col, label: '3', pos: tf(at([240, 188])) },
+    { kind: 'p', color: col, label: '1', pos: tf(A), op }];
+  const arrows = (g, f) => {
+    arrow(g, 'drib', [f([220, 148]), f([252, 139])]); arrow(g, 'pass', [f([262, 133]), f([298, 68])]); arrow(g, 'run', [f([264, 140]), f([314, 116])]);
+    arrow(g, 'pass', [f([303, 68]), f([320, 104])]); arrow(g, 'shot', [f([334, 106]), f([396, 97])]);
+  };
+  return {
+    loop, vb: '-14 -12 428 216', hall: true, scale: 1.3,
+    statics: g => { arrows(g, p => p); arrows(g, p => [400 - p[0], p[1]]); txt(g, 200, 76, 'Danach: andere Seite', 7); },
+    hud: t => {
+      const h = t < .9 ? { txt: 'Andribbeln Richtung Tor', col: COL.blue } : t < 1.85 ? { txt: 'Pass zur Wand, steil gehen', col: '#fff' } : t < 2.6 ? { txt: 'Abschluss!', col: COL.orange } : { txt: 'Ball holen, andere Seite anstellen', col: COL.green };
+      if (t >= 2.55 && t < 3.4) h.big = 'TOR!'; return h;
+    },
+    actors: [...side('blue', f => f), ...side('red', mx), { kind: 'ball', pos: ball, op }, { kind: 'ball', pos: mx(ball), op }]
+  };
+}
+
+/* ---------- Aufdrehen und Schießen ---------- */
+function A_aufdrehen() {
+  const loop = 8, PS = [244, 100], DS = [318, 96];
+  const dreh = o => [[o, 318, 96], [o + .6, 312, 96], [o + .8, 312, 96], [o + 1.3, 318, 108], [o + 1.75, 322, 110], [o + 1.9, 322, 110], [o + 2.7, 278, 128], [o + 3.3, 240, 118], [o + 3.6, 244, 100]];
+  const pass = o => [[o, 244, 100], [o + 1.9, 244, 100], [o + 2.7, 282, 78], [o + 3.6, 318, 96]];
+  const X = kf([...pass(0), ...dreh(4), [loop, 244, 100]]);
+  const Y = kf([...dreh(0), ...pass(4), [loop, 318, 96]]);
+  const parts = [];
+  [0, 4].forEach(o => parts.push([o + .3, at([250, 100])], [o + .8, mv([250, 100], [305, 96], o + .3, o + .8)], [o + 1.35, ospline([[305, 96], [307, 109], [318, 117], [328, 114]], o + .8, o + 1.35)],
+    [o + 1.75, mv([328, 114], [398, 92], o + 1.35, o + 1.75, 'lin')], [o + 1.9, mv([398, 92], [405, 92], o + 1.75, o + 1.9)], [o + 3.0, at([405, 92])], [o + 4, at([250, 100])]));
+  const ball = seq(parts);
+  const bop = k1([[0, 1], [2.6, 1], [3.0, 0], [3.1, 0], [3.6, 1], [6.6, 1], [7.0, 0], [7.1, 0], [7.6, 1], [loop, 1]]);
+  const GK = kf([[0, 391, 100], [1.4, 391, 100], [1.7, 393, 108], [2.6, 393, 108], [3.6, 391, 100], [5.4, 391, 100], [5.7, 393, 108], [6.6, 393, 108], [7.6, 391, 100], [loop, 391, 100]]);
+  return {
+    loop, vb: '192 -14 226 222', hall: true,
+    statics: g => {
+      arrow(g, 'pass', [[254, 100], [300, 96]]); arrow(g, 'drib', [[306, 101], [311, 112], [324, 115]]); arrow(g, 'shot', [[334, 112], [396, 93]]);
+      [[236, 92], [231, 98], [237, 105]].forEach(p => ballIcon(g, p[0], p[1]));
+      txt(g, 252, 206, 'Zweite Gruppe spiegelverkehrt am anderen Tor', 6, 'start');
+    },
+    hud: t => {
+      const u = t % 4;
+      const h = u < .8 ? { txt: 'Pass in den Fuß', col: '#fff' } : u < 1.35 ? { txt: 'Aufdrehen mit der Annahme', col: COL.yellow } : u < 2.6 ? { txt: 'Schuss aufs Tor!', col: COL.orange } : { txt: 'Rollen tauschen', col: COL.blue };
+      h.score = 'TORE ' + ((t >= 1.9) + (t >= 5.9)); if (u >= 1.9 && u < 2.6) h.big = 'TOR!'; return h;
+    },
+    actors: [{ kind: 'p', color: 'red', label: '3', pos: at([226, 176]) }, { kind: 'p', color: 'red', label: '4', pos: at([242, 176]) }, { kind: 'p', color: 'red', label: '5', pos: at([234, 191]) },
+      { kind: 'p', color: 'yellow', label: 'TW', pos: GK },
+      { kind: 'p', color: 'red', label: '1', pos: X }, { kind: 'p', color: 'red', label: '2', pos: Y }, { kind: 'ball', pos: ball, op: bop }]
+  };
+}
+
+/* ================= Übungen ================= */
+
+/* ---------- Bibliothek: 1 gegen 1 und Spielform ---------- */
+// Weitere Übungen: 1 gegen 1 und Spielformen (Halle)
+
+const fadeOp = (a, b, c, d, loop) => k1([[0, 1], [a, 1], [b, 0], [c, 0], [d, 1], [loop, 1]]);
+
+/* ---------- Linien-Duell ---------- */
+function A_linienduell() {
+  const loop = 6;
+  const field = (yc, off, flip) => {
+    const X = x => (flip ? 220 - x : x);
+    const P = pts => kf(pts.map(([t, x, y]) => [t, X(x), y]));
+    const att = P([[0, 28, yc], [.8, 28, yc], [1.6, 70, yc], [2.2, 100, yc - 2], [2.5, 104, yc + 8], [2.8, 112, yc - 10], [3.6, 180, yc - 8], [4.0, 190, yc - 8], [4.6, 190, yc - 8], [4.61, 28, yc], [loop, 28, yc]]);
+    const def = P([[0, 192, yc], [.3, 192, yc], [1.6, 140, yc], [2.2, 120, yc], [2.5, 122, yc + 6], [2.8, 120, yc + 8], [3.6, 150, yc + 6], [4.6, 152, yc + 6], [4.61, 192, yc], [loop, 192, yc]]);
+    const bA = ballOf(att, 5.5);
+    const ball = seq([[.3, at([X(186), yc])], [.8, mv([X(186), yc], [X(34), yc], .3, .8)], [3.9, bA], [4.6, at(bA(3.89))], [99, at([X(186), yc])]]);
+    const op = fadeOp(4.2, 4.6, 5.4, 6, loop);
+    const w = t => ((t + off) % loop + loop) % loop;
+    const ac = flip ? 'blue' : 'red', dc = flip ? 'red' : 'blue';
+    return {
+      wait: [{ kind: 'p', color: 'red', label: '2', pos: at([12, yc]) }, { kind: 'p', color: 'blue', label: '2', pos: at([208, yc]) }],
+      play: [{ kind: 'p', color: dc, label: '1', pos: t => def(w(t)), op: t => op(w(t)) }, { kind: 'p', color: ac, label: '1', pos: t => att(w(t)), op: t => op(w(t)) }],
+      ball: { kind: 'ball', pos: t => ball(w(t)), op: t => op(w(t)) }
+    };
+  };
+  const f1 = field(50, 0, false), f2 = field(115, 3, true);
+  return {
+    loop, vb: '0 -14 220 176',
+    statics: g => {
+      [[25, 'ROT'], [90, 'BLAU']].forEach(([y]) => {
+        zone(g, 35, y, 150, 50); line(g, 35, y, 35, y + 50); line(g, 185, y, 185, y + 50);
+        [[35, y], [35, y + 50], [185, y], [185, y + 50]].forEach(p => cone(g, p[0], p[1]));
+      });
+      arrow(g, 'pass', [[182, 50], [40, 50]]); arrow(g, 'drib', [[44, 52], [96, 50], [106, 58], [114, 42], [176, 42]]);
+      txt(g, 110, 156, '15 × 5 m · 3 Felder nebeneinander', 6);
+    },
+    hud: t => {
+      const h = t < .8 ? { txt: 'Pass zum Gegner', col: '#fff' } : t < 2.3 ? { txt: 'Andribbeln mit Tempo', col: COL.red } : t < 2.9 ? { txt: 'Finte!', col: COL.yellow } : t < 4.4 ? { txt: 'Über die Linie, Sohle drauf', col: COL.green } : { txt: 'Nächstes Paar', col: COL.blue };
+      h.score = 'ROT ' + (t >= 4.0 ? 1 : 0) + ' : ' + (t >= 1.0 ? 1 : 0) + ' BLAU'; return h;
+    },
+    actors: [...f1.wait, ...f2.wait, ...f1.play, ...f2.play, f1.ball, f2.ball]
+  };
+}
+
+/* ---------- Rücken zum Gegner ---------- */
+function A_abschirmen() {
+  const loop = 6;
+  const A = kf([[0, 98, 100], [.7, 98, 100], [1.2, 96, 100], [1.6, 104, 86], [2.2, 130, 70], [3.2, 180, 60], [3.6, 196, 58], [4.3, 196, 58], [4.31, 98, 100], [loop, 98, 100]]);
+  const D = kf([[0, 114, 100], [.7, 114, 100], [1.2, 110, 112], [1.6, 112, 108], [2.2, 128, 90], [3.2, 166, 76], [3.6, 172, 74], [4.3, 172, 74], [4.31, 114, 100], [loop, 114, 100]]);
+  const bA = ballOf(A, 5.5);
+  const ball = seq([[.2, at([37, 100])], [.7, mv([37, 100], [91, 100], .2, .7)], [1.2, at([91, 100])], [1.6, mv([91, 100], bA(1.6), 1.2, 1.6)], [3.6, bA], [4.3, at(bA(3.59))], [99, at([37, 100])]]);
+  const op = fadeOp(3.8, 4.3, 5.2, 5.8, loop);
+  return {
+    loop, vb: '0 -14 220 210',
+    statics: g => {
+      zone(g, 20, 30, 170, 140);
+      gate(g, 180, 60, 'v', 12); gate(g, 180, 140, 'v', 12);
+      arrow(g, 'pass', [[40, 100], [86, 100]]); arrow(g, 'drib', [[100, 92], [118, 74], [176, 61]]); arrow(g, 'run', [[120, 104], [160, 82]]);
+      txt(g, 196, 40, 'TOR 1', 5.5, 'end'); txt(g, 196, 166, 'TOR 2', 5.5, 'end');
+      txt(g, 105, 188, 'je 3 Kinder: Passgeber, Angreifer, Verteidiger', 6);
+    },
+    hud: t => t < .7 ? { txt: 'Pass in den Fuß', col: '#fff' } : t < 1.3 ? { txt: 'Abschirmen: Körper dazwischen', col: COL.red } : t < 2.3 ? { txt: 'Aufdrehen, weg vom Gegner', col: COL.yellow } : t < 4.2 ? { txt: 'Durchs Hütchentor = Punkt', col: COL.green } : { txt: 'Rollen tauschen', col: COL.blue },
+    actors: [{ kind: 'p', color: 'yellow', label: 'P', pos: at([30, 100]) }, { kind: 'p', color: 'red', label: '2', pos: at([36, 150]) },
+      { kind: 'p', color: 'blue', label: '1', pos: D, op }, { kind: 'p', color: 'red', label: '1', pos: A, op }, { kind: 'ball', pos: ball, op }]
+  };
+}
+
+/* ---------- Ballräuber ---------- */
+function A_ballraeuber() {
+  const loop = 8;
+  const D1 = spline([[150, 58], [170, 88], [165, 120], [152, 142], [140, 148], [132, 128], [139, 95], [143, 72]], loop);
+  const R1 = spline([[130, 100], [146, 112], [150, 128], [138, 152], [122, 142], [118, 118], [122, 104], [126, 96]], loop);
+  const bD = ballOf(D1, 5.5), bR = ballOf(R1, 5.5);
+  const ball = seq([[2.0, bD], [2.3, mv(bD(2.0), bR(2.3), 2.0, 2.3)], [6.0, bR], [6.3, mv(bR(6.0), bD(6.3), 6.0, 6.3)], [99, bD]]);
+  const orb = (cx, cy, r, dir, p0) => t => { const a = p0 + dir * 2 * Math.PI * t / loop; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+  const orbBall = (cx, cy, r, dir, p0) => t => { const a = p0 + dir * 2 * Math.PI * t / loop; return [cx + r * Math.cos(a) - Math.sin(a) * dir * 5.5, cy + r * Math.sin(a) + Math.cos(a) * dir * 5.5]; };
+  const O = [[240, 60, 28, 1, 0, '3'], [250, 145, 26, -1, 0, '4'], [250, 145, 26, -1, Math.PI, '5'], [275, 100, 10, 1, 0, '6']];
+  const robbers = [[240, 60, 28, 1, -1.0, '7'], [250, 145, 26, -1, 1.1, '8']];
+  const off = p => [p[0] + 8, p[1] - 10];
+  // Leibchen wandert beim Ballgewinn zum neuen Räuber
+  const card = t => {
+    if (t < 2.0 || t >= 6.4) return off(R1(t));
+    if (t < 2.4) { const u = (t - 2.0) / .4, a = off(R1(t)), b = off(D1(t)); return [lerp(a[0], b[0], u), lerp(a[1], b[1], u)]; }
+    if (t < 6.0) return off(D1(t));
+    const u = (t - 6.0) / .4, a = off(D1(t)), b = off(R1(t)); return [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
+  };
+  const actors = [];
+  O.forEach(([cx, cy, r, d, p0, l]) => actors.push({ kind: 'p', color: 'blue', label: l, pos: orb(cx, cy, r, d, p0) }));
+  robbers.forEach(([cx, cy, r, d, p0, l]) => actors.push({ kind: 'p', color: 'blue', label: l, pos: orb(cx, cy, r, d, p0) }));
+  actors.push({ kind: 'p', color: 'blue', label: '1', pos: D1 }, { kind: 'p', color: 'blue', label: '2', pos: R1 });
+  robbers.forEach(([cx, cy, r, d, p0]) => { const f = orb(cx, cy, r, d, p0); actors.push({ kind: 'card', pos: t => off(f(t)), fill: () => COL.yellow }); });
+  actors.push({ kind: 'card', pos: card, fill: () => COL.yellow });
+  O.forEach(([cx, cy, r, d, p0]) => actors.push({ kind: 'ball', pos: orbBall(cx, cy, r, d, p0) }));
+  actors.push({ kind: 'ball', pos: ball });
+  return {
+    loop, vb: '96 -14 208 216', hall: true,
+    statics: g => {
+      zone(g, 110, 20, 180, 160); [[110, 20], [290, 20], [110, 180], [290, 180]].forEach(p => cone(g, p[0], p[1]));
+      txt(g, 286, 176, '20 × 20 m', 6, 'end'); txt(g, 114, 176, 'GELB = RÄUBER', 6, 'start');
+    },
+    hud: t => t < 2.0 ? { txt: 'Räuber jagt den Ball', col: COL.yellow } : t < 2.8 ? { txt: 'Geklaut! Leibchen wechselt', col: COL.red } : t < 6.0 ? { txt: 'Jetzt jagt Nummer 1 den Ball', col: COL.yellow } : t < 6.8 ? { txt: 'Zurückerobert!', col: COL.green } : { txt: 'Ball eng am Fuß, Kopf hoch', col: COL.blue },
+    actors
+  };
+}
+
+/* ---------- Duell aus der Ecke ---------- */
+function A_eckenduell() {
+  const loop = 7;
+  const R = kf([[0, 214, 26], [.3, 214, 26], [1.4, 270, 80], [2.2, 300, 96], [2.6, 306, 88], [2.9, 318, 110], [3.3, 334, 116], [4.4, 338, 118], [4.41, 214, 26], [loop, 214, 26]]);
+  const B = kf([[0, 382, 182], [.3, 382, 182], [1.4, 352, 140], [2.2, 330, 112], [2.6, 330, 100], [2.9, 330, 90], [3.3, 334, 98], [4.4, 338, 100], [4.41, 382, 182], [loop, 382, 182]]);
+  const GK = kf([[0, 391, 100], [3.3, 391, 100], [3.65, 392, 90], [4.6, 392, 90], [6.2, 391, 100], [loop, 391, 100]]);
+  const bR = ballOf(R, 5.5);
+  const ball = seq([[.3, at([300, 182])], [1.4, mv([300, 182], bR(1.4), .3, 1.4)], [3.3, bR], [3.65, mv(bR(3.29), [398, 110], 3.3, 3.65, 'lin')], [3.8, mv([398, 110], [405, 111], 3.65, 3.8)], [4.6, at([405, 111])], [99, at([300, 182])]]);
+  const op = fadeOp(4.2, 4.6, 6.4, 7, loop);
+  return {
+    loop, vb: '192 -14 226 222', hall: true,
+    statics: g => {
+      arrow(g, 'pass', [[298, 178], [274, 92]]); arrow(g, 'run', [[219, 31], [262, 72]]); arrow(g, 'run', [[376, 176], [356, 146]]);
+      arrow(g, 'drib', [[278, 84], [300, 94], [308, 90], [320, 110]]); arrow(g, 'shot', [[338, 117], [396, 110]]);
+      txt(g, 210, 206, 'Zweite Gruppe spiegelverkehrt am anderen Tor', 6, 'start');
+    },
+    hud: t => {
+      const h = t < 1.4 ? { txt: 'Pass vom Trainer: Los!', col: COL.orange } : t < 2.4 ? { txt: 'Rot nimmt mit, Blau kommt', col: COL.red } : t < 3.3 ? { txt: 'Finte und vorbei!', col: COL.yellow } : t < 4.6 ? { txt: 'Abschluss flach ins Eck!', col: COL.orange } : { txt: 'Nächstes Paar', col: COL.blue };
+      h.score = t >= 3.7 ? 'ROT 1 : 0 BLAU' : 'ROT 0 : 0 BLAU'; if (t >= 3.7 && t < 4.5) h.big = 'TOR!'; return h;
+    },
+    actors: [{ kind: 'p', color: 'red', label: '2', pos: at([206, 44]) }, { kind: 'p', color: 'red', label: '3', pos: at([206, 60]) },
+      { kind: 'p', color: 'blue', label: '2', pos: at([366, 192]) }, { kind: 'p', color: 'blue', label: '3', pos: at([350, 192]) },
+      { kind: 'coach', label: 'T', pos: at([300, 192]) }, { kind: 'p', color: 'yellow', label: 'TW', pos: GK },
+      { kind: 'p', color: 'blue', label: '1', pos: B, op }, { kind: 'p', color: 'red', label: '1', pos: R, op }, { kind: 'ball', pos: ball, op }]
+  };
+}
+
+/* ---------- 2 gegen 2 auf Linientore ---------- */
+function A_linientore() {
+  const loop = 7;
+  const field = (x0, off, flip) => {
+    const P = pts => kf(pts.map(([t, x, y]) => [t, x0 + x, flip ? 200 - y : y]));
+    const R1 = P([[0, 40, 62], [1.3, 50, 98], [2.0, 54, 104], [4.6, 56, 108], [4.61, 40, 62], [loop, 40, 62]]);
+    const R2 = P([[0, 86, 70], [1.3, 92, 100], [1.8, 98, 118], [2.3, 108, 140], [3.1, 104, 176], [3.5, 102, 192], [4.6, 102, 192], [4.61, 86, 70], [loop, 86, 70]]);
+    const B1 = P([[0, 50, 130], [1.3, 50, 118], [2.0, 60, 124], [4.6, 62, 126], [4.61, 50, 130], [loop, 50, 130]]);
+    const B2 = P([[0, 90, 150], [1.3, 92, 142], [1.8, 88, 138], [2.3, 86, 148], [3.1, 90, 160], [3.5, 94, 168], [4.6, 94, 168], [4.61, 90, 150], [loop, 90, 150]]);
+    const b1 = ballOf(R1, 5.5), b2 = ballOf(R2, 5.5);
+    const ball = seq([[1.3, b1], [1.8, mv(b1(1.29), b2(1.8), 1.3, 1.8)], [3.5, b2], [4.6, at(b2(3.49))], [99, at(b1(0))]]);
+    const op = fadeOp(4.2, 4.6, 6.4, 7, loop);
+    const w = t => ((t + off) % loop + loop) % loop;
+    const ac = flip ? 'blue' : 'red', dc = flip ? 'red' : 'blue';
+    const W = f => t => f(w(t)), O = t => op(w(t));
+    return [{ kind: 'p', color: dc, label: '1', pos: W(B1), op: O }, { kind: 'p', color: dc, label: '2', pos: W(B2), op: O },
+      { kind: 'p', color: ac, label: '1', pos: W(R1), op: O }, { kind: 'p', color: ac, label: '2', pos: W(R2), op: O }, { kind: 'ball', pos: W(ball), op: O }];
+  };
+  const F = [[10, 0, false, 'FELD 3'], [140, 2.3, true, 'FELD 2'], [270, 4.6, false, 'FELD 1 · KÖNIGSFELD']];
+  const all = F.map(([x0, off, fl]) => field(x0, off, fl));
+  const actors = [];
+  all.forEach(a => actors.push(...a.slice(0, 4))); all.forEach(a => actors.push(a[4]));
+  return {
+    loop, vb: '-14 -40 428 262', hall: true, scale: 1.3,
+    statics: g => {
+      F.forEach(([x0, , , l]) => {
+        zone(g, x0, 15, 120, 170); line(g, x0, 15, x0 + 120, 15); line(g, x0, 185, x0 + 120, 185);
+        [[x0, 15], [x0 + 120, 15], [x0, 185], [x0 + 120, 185]].forEach(p => cone(g, p[0], p[1]));
+        txt(g, x0 + 60, 217, l, 10);
+      });
+      arrow(g, 'pass', [[51, 104], [95, 122]]); arrow(g, 'drib', [[101, 124], [118, 142], [114, 176], [112, 190]]);
+    },
+    hud: t => t < 1.6 ? { txt: '2 gegen 2: Mitspieler suchen', col: COL.red } : t < 3.6 ? { txt: 'Über die Linie dribbeln = Tor', col: COL.green } : t < 5.4 ? { txt: 'Sieger steigen ein Feld auf', col: COL.yellow } : { txt: 'Nach 3 Minuten wechseln', col: COL.blue },
+    actors
+  };
+}
+
+/* ---------- Banden-Fußball ---------- */
+function A_bandenfussball() {
+  const loop = 7;
+  const R1 = kf([[0, 236, 146], [1.2, 276, 152], [2.0, 282, 150], [4.6, 286, 146], [4.61, 236, 146], [loop, 236, 146]]);
+  const R2 = kf([[0, 260, 80], [1.2, 300, 100], [2.0, 336, 140], [2.4, 344, 144], [4.6, 348, 140], [4.61, 260, 80], [loop, 260, 80]]);
+  const R3 = kf([[0, 226, 60], [1.2, 250, 64], [2.4, 286, 80], [4.6, 290, 84], [4.61, 226, 60], [loop, 226, 60]]);
+  const B1 = kf([[0, 320, 150], [1.2, 302, 150], [2.0, 304, 152], [4.6, 306, 156], [4.61, 320, 150], [loop, 320, 150]]);
+  const B2 = kf([[0, 330, 80], [1.2, 318, 96], [2.0, 330, 110], [4.6, 332, 112], [4.61, 330, 80], [loop, 330, 80]]);
+  const B3 = kf([[0, 362, 96], [2.0, 366, 104], [2.6, 370, 116], [4.6, 370, 116], [4.61, 362, 96], [loop, 362, 96]]);
+  const b1 = ballOf(R1, 5.5), b2 = ballOf(R2, 5.5);
+  const ball = seq([[1.2, b1], [1.55, mv(b1(1.19), [308, 196], 1.2, 1.55, 'lin')], [2.0, mv([308, 196], b2(2.0), 1.55, 2.0)], [2.4, b2],
+    [2.75, mv(b2(2.39), [381, 108], 2.4, 2.75, 'lin')], [3.0, mv([381, 108], [370, 92], 2.75, 3.0)], [4.6, at([370, 92])], [99, at(b1(0))]]);
+  const op = fadeOp(4.2, 4.6, 6.4, 7, loop);
+  const bench = (g, x) => { el('rect', { x, y: 78, width: 8, height: 44, rx: 2, fill: '#8a5a2b', stroke: '#5e3b1a', 'stroke-width': 1 }, g); };
+  return {
+    loop, vb: '192 -14 226 222', hall: true,
+    statics: g => {
+      bench(g, 206); bench(g, 384);
+      txt(g, 374, 72, 'LANGBANK = TOR', 5.5, 'end');
+      arrow(g, 'drib', [[242, 146], [272, 151]]); arrow(g, 'pass', [[282, 154], [306, 194]]); arrow(g, 'pass', [[310, 194], [338, 148]]);
+      arrow(g, 'run', [[266, 84], [330, 136]]); arrow(g, 'shot', [[350, 140], [380, 110]]);
+      txt(g, 210, 206, 'Zweites Spiel in der anderen Hallenhälfte', 6, 'start');
+    },
+    hud: t => {
+      const h = t < 1.2 ? { txt: 'Rot dribbelt an', col: COL.red } : t < 2.0 ? { txt: 'Pass über die Bande', col: '#fff' } : t < 2.75 ? { txt: 'Mitnehmen und schießen', col: COL.yellow } : t < 4.6 ? { txt: 'Treffer an die Bank = Tor', col: COL.orange } : { txt: 'Blau spielt weiter', col: COL.blue };
+      h.score = t >= 2.75 ? 'ROT 1 : 0 BLAU' : 'ROT 0 : 0 BLAU'; if (t >= 2.75 && t < 3.8) h.big = 'TOR!'; return h;
+    },
+    actors: [{ kind: 'p', color: 'blue', label: '1', pos: B1, op }, { kind: 'p', color: 'blue', label: '2', pos: B2, op }, { kind: 'p', color: 'blue', label: '3', pos: B3, op },
+      { kind: 'p', color: 'red', label: '1', pos: R1, op }, { kind: 'p', color: 'red', label: '2', pos: R2, op }, { kind: 'p', color: 'red', label: '3', pos: R3, op }, { kind: 'ball', pos: ball, op }]
+  };
+}
+
+/* ---------- Umschalt-Spiel ---------- */
+function A_umschalten() {
+  const loop = 8;
+  const R1 = kf([[0, 236, 100], [1.4, 290, 100], [1.8, 296, 100], [2.4, 298, 108], [3.6, 290, 118], [5.6, 280, 120], [5.61, 236, 100], [loop, 236, 100]]);
+  const R2 = kf([[0, 240, 44], [1.4, 300, 52], [2.0, 322, 64], [3.0, 312, 60], [5.6, 300, 60], [5.61, 240, 44], [loop, 240, 44]]);
+  const R3 = kf([[0, 240, 156], [1.4, 298, 150], [2.0, 308, 132], [2.8, 286, 124], [3.6, 240, 106], [4.4, 236, 118], [5.6, 226, 130], [5.61, 240, 156], [loop, 240, 156]]);
+  const B1 = kf([[0, 318, 88], [1.4, 304, 84], [2.0, 306, 76], [2.6, 292, 84], [3.4, 266, 96], [3.8, 258, 100], [5.6, 246, 100], [5.61, 318, 88], [loop, 318, 88]]);
+  const B2 = kf([[0, 330, 128], [1.4, 322, 140], [2.0, 322, 148], [2.8, 300, 156], [3.6, 268, 156], [4.0, 256, 154], [4.6, 232, 152], [5.0, 212, 150], [5.6, 204, 150], [5.61, 330, 128], [loop, 330, 128]]);
+  const GK = kf([[0, 391, 100], [1.4, 391, 96], [2.6, 388, 100], [loop, 391, 100]]);
+  const bR1 = ballOf(R1, 5.5), bB1 = ballOf(B1, 5.5), bB2 = ballOf(B2, 5.5);
+  const ball = seq([[1.8, bR1], [2.1, mv(bR1(1.79), bB1(2.1), 1.8, 2.1)], [3.8, bB1], [4.15, mv(bB1(3.79), bB2(4.15), 3.8, 4.15)], [5.2, bB2], [6.1, at(bB2(5.19))], [99, at(bR1(0))]]);
+  const op = fadeOp(5.6, 6.1, 7.4, 8, loop);
+  return {
+    loop, vb: '192 -14 226 222', hall: true,
+    statics: g => {
+      gate(g, 212, 50, 'v', 12); gate(g, 212, 150, 'v', 12);
+      arrow(g, 'drib', [[242, 100], [286, 100]]); arrow(g, 'drib', [[300, 82], [266, 96]]); arrow(g, 'pass', [[256, 104], [254, 146]]); arrow(g, 'drib', [[250, 152], [216, 150]]);
+      txt(g, 226, 34, 'KONTERTOR', 5.5, 'start'); txt(g, 226, 172, 'KONTERTOR', 5.5, 'start');
+      txt(g, 210, 206, 'Zweite Gruppe spiegelverkehrt am anderen Tor', 6, 'start');
+    },
+    hud: t => {
+      const h = t < 1.8 ? { txt: 'Rot greift an: 3 gegen 2', col: COL.red } : t < 2.5 ? { txt: 'Ballgewinn Blau!', col: COL.blue } : t < 4.0 ? { txt: 'Umschalten: Konter 2 gegen 1', col: COL.yellow } : t < 5.8 ? { txt: 'Durchs Hütchentor = Punkt', col: COL.green } : { txt: 'Neuer Angriff', col: COL.red };
+      h.score = t >= 5.0 ? 'ROT 0 : 1 BLAU' : 'ROT 0 : 0 BLAU'; return h;
+    },
+    actors: [{ kind: 'p', color: 'yellow', label: 'TW', pos: GK },
+      { kind: 'p', color: 'red', label: '1', pos: R1, op }, { kind: 'p', color: 'red', label: '2', pos: R2, op }, { kind: 'p', color: 'red', label: '3', pos: R3, op },
+      { kind: 'p', color: 'blue', label: '1', pos: B1, op }, { kind: 'p', color: 'blue', label: '2', pos: B2, op }, { kind: 'ball', pos: ball, op }]
+  };
+}
+
+/* ---------- Endzonen-Spiel ---------- */
+function A_endzone() {
+  const loop = 7;
+  const R1 = kf([[0, 248, 100], [1.0, 268, 104], [2.0, 280, 100], [4.4, 284, 98], [4.41, 248, 100], [loop, 248, 100]]);
+  const R2 = kf([[0, 276, 46], [1.0, 286, 42], [1.5, 294, 44], [2.2, 300, 48], [4.4, 304, 50], [4.41, 276, 46], [loop, 276, 46]]);
+  const R3 = kf([[0, 300, 156], [1.2, 316, 160], [2.0, 346, 150], [2.6, 372, 130], [2.9, 376, 128], [4.4, 378, 126], [4.41, 300, 156], [loop, 300, 156]]);
+  const B1 = kf([[0, 296, 104], [1.0, 288, 108], [2.0, 296, 90], [4.4, 300, 88], [4.41, 296, 104], [loop, 296, 104]]);
+  const B2 = kf([[0, 326, 64], [1.5, 316, 62], [2.2, 324, 50], [4.4, 326, 52], [4.41, 326, 64], [loop, 326, 64]]);
+  const B3 = kf([[0, 332, 134], [1.2, 334, 140], [2.0, 342, 128], [2.6, 352, 124], [4.4, 354, 124], [4.41, 332, 134], [loop, 332, 134]]);
+  const b1 = ballOf(R1, 5.5), b2 = ballOf(R2, 5.5), b3 = ballOf(R3, 5.5);
+  const ball = seq([[1.0, b1], [1.5, mv(b1(.99), b2(1.5), 1.0, 1.5)], [2.2, b2], [2.6, mv(b2(2.19), b3(2.6), 2.2, 2.6)], [2.9, b3], [4.4, at(b3(2.89))], [99, at(b1(0))]]);
+  const op = fadeOp(4.0, 4.4, 6.4, 7, loop);
+  return {
+    loop, vb: '192 -14 226 222', hall: true,
+    statics: g => {
+      el('rect', { x: 204, y: 10, width: 30, height: 180, fill: 'rgba(236,68,82,.16)', stroke: 'rgba(236,68,82,.7)', 'stroke-width': .9, 'stroke-dasharray': '4 3' }, g);
+      el('rect', { x: 362, y: 10, width: 30, height: 180, fill: 'rgba(58,130,255,.16)', stroke: 'rgba(58,130,255,.7)', 'stroke-width': .9, 'stroke-dasharray': '4 3' }, g);
+      [[204, 10], [234, 10], [204, 190], [234, 190], [362, 10], [392, 10], [362, 190], [392, 190]].forEach(p => cone(g, p[0], p[1]));
+      txt(g, 219, 104, 'ZONE', 5.5); txt(g, 377, 74, 'ZONE', 5.5);
+      arrow(g, 'pass', [[273, 102], [290, 52]]); arrow(g, 'run', [[306, 160], [342, 152], [368, 134]]); arrow(g, 'pass', [[306, 54], [372, 126]]);
+      txt(g, 210, 206, 'Zweites Spiel in der anderen Hallenhälfte', 6, 'start');
+    },
+    hud: t => {
+      const h = t < 1.0 ? { txt: 'Rot baut auf', col: COL.red } : t < 2.2 ? { txt: 'Freilaufen in die Endzone', col: COL.yellow } : t < 2.9 ? { txt: 'Pass in den Lauf', col: '#fff' } : t < 4.2 ? { txt: 'Sohle drauf = Punkt', col: COL.green } : { txt: 'Blau startet', col: COL.blue };
+      h.score = t >= 2.9 ? 'ROT 1 : 0 BLAU' : 'ROT 0 : 0 BLAU'; if (t >= 2.9 && t < 3.9) h.big = 'PUNKT!'; return h;
+    },
+    actors: [{ kind: 'p', color: 'blue', label: '1', pos: B1, op }, { kind: 'p', color: 'blue', label: '2', pos: B2, op }, { kind: 'p', color: 'blue', label: '3', pos: B3, op },
+      { kind: 'p', color: 'red', label: '1', pos: R1, op }, { kind: 'p', color: 'red', label: '2', pos: R2, op }, { kind: 'p', color: 'red', label: '3', pos: R3, op }, { kind: 'ball', pos: ball, op }]
+  };
+}
+
+/* ================= Übungen ================= */
+
 /* ================= Übungen ================= */
 
 export const DRILLS = [
@@ -612,6 +1404,259 @@ export const DRILLS = [
     vars: [['Wettkampf', 'Welches Tor trifft in 2 Minuten öfter?'], ['Fuß', 'Wandspieler auf die andere Seite: Abschluss mit dem schwachen Fuß']],
     tip: 'Der Nächste startet, sobald der Ball geschossen ist.',
     legend: ['dot', 'pass', 'run', 'drib', 'shot']
+  },
+  {
+    id: 'schwaenzchen', cat: 'Aufwärmen', title: 'Schwänzchenjagd', sub: 'mit Ball', ort: ['Halle', 'Platz'], min: 10, anim: A_schwaenzchen,
+    goal: 'Ball am Fuß, Kopf hoch und dabei ein Leibchen klauen. Wer nur auf den Ball schaut, verliert sein Schwänzchen.',
+    org: [['Feld', '20 × 18 m'], ['Kinder', 'alle, jedes mit Ball, Rot gegen Blau'], ['Material', '4 Hütchen, 1 Leibchen pro Kind als Schwänzchen']],
+    steps: ['Jedes Kind steckt ein Leibchen hinten in den Hosenbund. Ein großes Stück muss heraushängen.', 'Alle dribbeln im Feld. Wer kann, klaut einem Kind aus dem anderen Team das Leibchen.', 'Geklaut zählt nur, wenn du deinen Ball dabei nicht verlierst. Jedes Leibchen ist ein Punkt fürs Team.', 'Wer sein Leibchen verloren hat, holt sich beim Trainer ein neues und spielt sofort weiter.'],
+    rounds: [['R1', '90 Sekunden frei'], ['R2', 'nur schwacher Fuß'], ['R3', 'Rot jagt, Blau schützt'], ['R4', 'Blau jagt, Rot schützt']],
+    coaching: ['Kopf hoch: Wo ist das nächste Leibchen, wer kommt von hinten?', 'Ball eng am Fuß halten, dann hast du eine Hand frei.', 'Körper zwischen Jäger und Leibchen drehen und schnell weg.'],
+    vars: [['Leichter', 'Erst ohne Ball spielen'], ['Schwerer', 'Feld kleiner machen'], ['Spaß', 'Wer am Ende die meisten Leibchen hat, darf das nächste Spiel aussuchen']],
+    tip: 'Achte auf faire Regeln: Nur das Leibchen anfassen, nie festhalten oder schubsen. Wer foult, gibt ein Leibchen ab.',
+    legend: ['dot']
+  },
+  {
+    id: 'zahlentore', cat: 'Aufwärmen', title: 'Zahlen-Tore', ort: ['Halle', 'Platz'], min: 10, anim: A_zahlentore,
+    goal: 'Zuhören, schnell reagieren und mit Ball den Weg durch viele Kinder finden.',
+    org: [['Feld', '16 × 15 m'], ['Kinder', 'alle, jedes mit Ball'], ['Material', '8 Hütchen = 4 Tore, Zahlen 1 bis 4']],
+    steps: ['Vier Hütchentore stehen im Feld, jedes hat eine Zahl von 1 bis 4.', 'Alle dribbeln frei. Du rufst eine Zahl, alle dribbeln durch dieses Tor.', 'Danach geht es frei weiter, bis du die nächste Zahl rufst.', 'Wer zuletzt durchs Tor kommt, macht 3 Sohlen-Tipper und ist wieder dabei.'],
+    rounds: [['R1', 'Zahl rufen'], ['R2', 'Zahl mit Fingern zeigen'], ['R3', 'Rechenaufgabe: „1 plus 2!“'], ['R4', 'zwei Zahlen nacheinander']],
+    coaching: ['Kopf hoch, sonst siehst du die Finger nicht.', 'Im Gedränge kleine Kontakte, auf der freien Strecke Tempo.', 'Nach dem Tor sofort wieder weg vom Gedränge.'],
+    vars: [['Leichter', 'Tore breiter machen'], ['Schwerer', 'Durch das Tor nur mit dem schwachen Fuß'], ['Wettkampf', 'Rot gegen Blau: Welches Team ist zuerst komplett durch?']],
+    tip: 'Ruf die Zahlen mal schnell hintereinander und mal mit langer Pause. So bleiben alle wach und niemand kann raten.',
+    legend: ['dot']
+  },
+  {
+    id: 'brueckenwaechter', cat: 'Aufwärmen', title: 'Brückenwächter', ort: ['Halle', 'Platz'], min: 10, anim: A_brueckenwaechter,
+    goal: 'Mutig mit Ball durch eine bewachte Zone dribbeln und die Lücke finden.',
+    org: [['Feld', '18 × 14 m, in der Mitte eine 5 m breite Wächterzone'], ['Kinder', '10 Dribbler mit Ball, 2 Wächter ohne Ball'], ['Material', '8 Hütchen, Leibchen für die Wächter']],
+    steps: ['Alle Dribbler stehen mit Ball an der Startlinie, die zwei Wächter in der Mittelzone.', 'Auf Pfiff dribbeln alle durch die Wächterzone ins Ziel. Die Wächter dürfen die Zone nicht verlassen.', 'Spielt ein Wächter dir den Ball weg, wirst du auch Wächter.', 'Dann geht es zurück. Wer bleibt bis zum Schluss als Dribbler übrig?'],
+    coaching: ['Vor der Zone hochschauen: Wo ist die Lücke?', 'Mit Tempo durch, Ball eng am Fuß und auf der Seite weg vom Wächter.', 'Wächter: seitlich stellen und auf den Ball schauen, nicht auf die Beine.'],
+    vars: [['Leichter', 'Nur ein Wächter'], ['Schwerer', 'Wächterzone 7 m breit'], ['Spaß', 'Wer als Letzter übrig ist, ist König der Brücke']],
+    tip: 'Starte jede Runde mit anderen Wächtern. So kommt jedes Kind auch mal ins Verteidigen.',
+    legend: ['dot', 'drib']
+  },
+  {
+    id: 'bankparcours', cat: 'Aufwärmen', title: 'Bank-Parcours', sub: 'Koordination mit Ball', ort: ['Halle'], min: 10, anim: A_bankparcours,
+    goal: 'Koordination und Ballgefühl in einem: Slalom, Ball unter der Bank durch, selbst drübersteigen, Sohle-Stopp.',
+    org: [['Feld', '2 Bahnen nebeneinander, je 15 m lang'], ['Kinder', 'Rot gegen Blau, je Team 6'], ['Material', '10 Hütchen, 2 Langbänke']],
+    steps: ['Jedes Team hat eine Bahn: Slalom durch 3 Hütchen, dann eine Langbank quer, am Ende ein Wende-Hütchen.', 'Den Ball unter der Bank durchpassen, selbst über die Bank steigen und den Ball wieder mitnehmen.', 'Am Hütchen Sohle-Stopp und Wende, außen zurückdribbeln.', 'Der Nächste startet, sobald der Vordermann an der Bank ist. Jede fertige Runde ist ein Punkt.'],
+    rounds: [['R1', 'über die Bank steigen'], ['R2', 'beidbeinig drüberspringen'], ['R3', 'Slalom nur schwacher Fuß'], ['R4', 'Wettkampf 2 Minuten']],
+    coaching: ['Im Slalom kleine Kontakte, Innen- und Außenseite.', 'Ball flach und nicht zu fest unter die Bank spielen, sonst rollt er weg.', 'Nach dem Sohle-Stopp schnell drehen und Tempo machen.'],
+    vars: [['Leichter', 'Bank weglassen, Ball um ein Hütchen'], ['Schwerer', 'Auf der Bank balancieren, Ball läuft unten mit'], ['Wettkampf', 'Welches Team schafft in 2 Minuten mehr Runden?']],
+    tip: 'Stell dich an die Bank und hilf beim Drübersteigen. Sicherheit geht vor Tempo, gerade beim Springen.',
+    legend: ['dot', 'pass']
+  },
+  {
+    id: 'sohlenschule', cat: 'Technik', title: 'Sohlen-Schule', ort: ['Halle', 'Platz'], min: 10, anim: A_sohlenschule,
+    goal: 'Die Sohle wird zum Werkzeug: stoppen, ziehen, rollen und wenden, alles mit vielen Ballkontakten.',
+    org: [['Feld', '18 × 16 m'], ['Kinder', 'alle, jedes mit Ball'], ['Material', '4 Hütchen']],
+    steps: ['Jedes Kind dribbelt mit Ball im Feld.', 'Du sagst die Aufgabe an und machst sie einmal vor.', 'Alle üben 60 Sekunden, dann kommt die nächste Aufgabe.', 'Zum Schluss: Wer schafft die Kombination ohne Fehler?'],
+    rounds: [['R1', 'Sohle drauf, Stopp'], ['R2', 'Sohle zurückziehen'], ['R3', 'Ball seitlich rollen'], ['R4', 'Wende mit der Sohle'], ['R5', 'alles am Stück']],
+    coaching: ['Nur leicht auf den Ball treten, nicht draufstellen.', 'Auf dem Fußballen bleiben, Knie leicht gebeugt.', 'Beide Füße üben, auch den schwachen.'],
+    vars: [['Leichter', 'Im Stand üben, Ball zwischen den Füßen'], ['Schwerer', 'Nach jedem Trick hochschauen und Farbe rufen, die du zeigst'], ['Spaß', 'Trick-Kette: Jedes Kind erfindet einen Sohlentrick, alle machen ihn nach']],
+    tip: 'Mach die Bewegung langsam vor und zähle laut mit. Erst sauber, dann schnell.',
+    legend: ['dot']
+  },
+  {
+    id: 'jonglier', cat: 'Technik', title: 'Jonglier-Challenge', sub: 'mit Aufprall', ort: ['Halle', 'Platz'], min: 8, anim: A_jonglier,
+    goal: 'Ballgefühl und Rekordjagd: den Ball in der Luft halten, ein Aufprall dazwischen ist erlaubt.',
+    org: [['Feld', 'freie Fläche, Paare mit 3 m Abstand'], ['Kinder', 'Paare, 1 Ball pro Paar'], ['Material', '6 Bälle, 4 Hütchen']],
+    steps: ['Ein Kind jongliert, der Partner zählt laut mit.', 'Erlaubt: Fuß, Oberschenkel, Kopf. Nach jedem Kontakt darf der Ball einmal aufprallen.', 'Fällt der Ball zweimal auf oder rollt weg, ist der Partner dran.', 'Jeder merkt sich seinen Rekord und versucht ihn zu knacken.'],
+    rounds: [['R1', 'Fuß, Aufprall erlaubt'], ['R2', 'abwechselnd links und rechts'], ['R3', 'Oberschenkel dazu'], ['R4', 'ohne Aufprall']],
+    coaching: ['Ball mit dem Spann treffen, Fußspitze leicht nach oben.', 'Nicht zu hoch spielen, kniehoch reicht.', 'Locker in den Knien bleiben und auf den Ball schauen.'],
+    vars: [['Leichter', 'Ball aus der Hand fallen lassen und hochspielen'], ['Schwerer', 'Zu zweit hin und her jonglieren'], ['Wettkampf', 'Rot gegen Blau: Teamrekord addieren']],
+    tip: 'Schreib die Rekorde auf und lies sie nächste Woche vor. Viele Kinder üben dann zu Hause weiter.',
+    legend: ['dot']
+  },
+  {
+    id: 'wandannahme', cat: 'Technik', title: 'Wand-Annahme', sub: 'Ballannahme mit Richtungswechsel', ort: ['Halle'], min: 10, anim: A_wandannahme,
+    goal: 'Den Ball so annehmen, dass er gleich in die neue Richtung läuft. Die Wand spielt immer zurück.',
+    org: [['Feld', 'lange Hallenwand, je Kind 9 m Platz'], ['Kinder', 'alle gleichzeitig, jedes mit Ball'], ['Material', '4 Hütchen pro Kind (2 Tore), Langbänke falls nötig']],
+    steps: ['Jedes Kind steht 4 m vor der Wand. Links und rechts steht je ein Hütchentor.', 'Fester Pass an die Wand. Den Abpraller mit dem ersten Kontakt zur Seite mitnehmen.', 'Durch das Tor dribbeln, zurück zum Start und dann zur anderen Seite.', 'Runden à 60 Sekunden: Jedes Tor ist ein Punkt.'],
+    rounds: [['R1', 'Innenseite'], ['R2', 'Außenseite'], ['R3', 'schwacher Fuß'], ['R4', 'Annahme mit der Sohle'], ['R5', 'Rekordrunde']],
+    coaching: ['Fest und flach an die Wand passen, dann kommt der Ball sauber zurück.', 'Schon vor der Annahme entscheiden: links oder rechts?', 'Der erste Kontakt schiebt den Ball zur Seite, nicht stoppen.'],
+    vars: [['Leichter', '3 m vor der Wand, Ball darf erst gestoppt werden'], ['Schwerer', 'Du rufst die Seite, wenn der Ball an der Wand ist'], ['Bei unebener Wand', 'Umgedrehte Langbänke als Bande nutzen']],
+    tip: 'Klatsch in die Hände, kurz bevor der Ball zurückkommt, und zeig eine Seite. So lernen die Kinder, vor der Annahme hochzuschauen.',
+    legend: ['dot', 'pass', 'drib']
+  },
+  {
+    id: 'fintenkreuz', cat: 'Technik', title: 'Finten-Kreuz', ort: ['Halle', 'Platz'], min: 10, anim: A_fintenkreuz,
+    goal: 'Finte im Gedränge: Vier Gruppen dribbeln gleichzeitig aufs Mittelhütchen, täuschen an und weichen aus.',
+    org: [['Feld', 'Kreuz, 6 m von der Mitte bis zu jeder Gruppe'], ['Kinder', '4 Gruppen à 3, jedes Kind mit Ball'], ['Material', '5 Hütchen']],
+    steps: ['In der Mitte steht ein Hütchen, an den vier Enden des Kreuzes je eine Gruppe.', 'Auf Pfiff dribbeln die Ersten jeder Gruppe gleichzeitig zur Mitte.', 'Kurz vor dem Hütchen eine Finte, dann rechts vorbei und weiter zur Gruppe gegenüber.', 'Dort hinten anstellen. Sobald alle durch sind, startet die nächste Welle.'],
+    rounds: [['R1', 'Körpertäuschung'], ['R2', 'Übersteiger'], ['R3', 'Schere'], ['R4', 'Lieblingsfinte']],
+    coaching: ['Die Finte 1 bis 2 m vor dem Hütchen machen, nicht erst daneben.', 'Nach der Finte Tempo, mit dem Fuß weiter weg vom Hütchen.', 'Kopf hoch, in der Mitte kommen dir drei Kinder entgegen.'],
+    vars: [['Leichter', 'Nur zwei Gruppen gegenüber'], ['Schwerer', 'Ein Wächter ohne Ball steht in der Mitte statt des Hütchens'], ['Wettkampf', 'Welche Gruppe ist zuerst komplett drüben?']],
+    tip: 'Lass vor jeder Runde ein Kind die Finte vormachen. Die anderen sehen genau hin und wollen es dann besser machen.',
+    legend: ['dot']
+  },
+  {
+    id: 'passtreffer', cat: 'Passspiel', title: 'Hütchen-Treffpass', sub: 'Genau passen', ort: ['Halle', 'Platz'], min: 10, anim: A_passtreffer,
+    goal: 'Genau und flach passen: Wer das Hütchen in der Mitte trifft, holt einen Punkt fürs Team.',
+    org: [['Feld', 'Hallenbreite, Paare 8 m auseinander'], ['Kinder', '6 Paare, 3 Rot und 3 Blau'], ['Material', '6 Hütchen, 6 Bälle']],
+    steps: ['Die Paare stehen sich hinter zwei Passlinien gegenüber, 8 m Abstand. Genau in der Mitte steht ein Hütchen.', 'Die Kinder passen sich den Ball flach zu und zielen dabei aufs Hütchen.', 'Jeder Treffer ist ein Punkt. Der Partner stellt das Hütchen schnell wieder auf.', 'Runden à 90 Sekunden. Die Punkte aller roten Paare gegen die aller blauen.'],
+    rounds: [['R1', 'Innenseite'], ['R2', 'schwacher Fuß'], ['R3', 'direkt passen'], ['R4', 'Annahme, dann Pass']],
+    coaching: ['Standbein neben den Ball, Fußspitze zeigt zum Ziel.', 'Mit der Innenseite schieben, nicht mit der Spitze hacken.', 'Ball vor dem Pass ruhig legen und kurz aufs Ziel schauen.'],
+    vars: [['Leichter', 'Abstand 6 m oder 2 Hütchen nebeneinander'], ['Schwerer', 'Abstand 10 m, nur Direktpass'], ['Spaß', 'Ein goldenes Hütchen zählt 3 Punkte']],
+    tip: 'Nach jeder Runde rücken die roten Kinder ein Paar weiter. So bekommt jedes Kind neue Partner und die Teams bleiben gemischt.',
+    legend: ['dot', 'pass']
+  },
+  {
+    id: 'bandenpass', cat: 'Passspiel', title: 'Banden-Doppelpass', sub: 'Die Wand spielt mit', ort: ['Halle'], min: 10, anim: A_bandenpass,
+    goal: 'Doppelpass mit der Wand: fest passen, am Hütchen vorbeilaufen und den Abpraller im Lauf mitnehmen.',
+    org: [['Feld', 'beide langen Hallenseiten'], ['Kinder', 'Rot an der einen Wand, Blau an der anderen'], ['Material', '6 Hütchen, jedes Kind mit Ball']],
+    steps: ['Entlang jeder langen Wand stehen 3 Hütchen im Abstand von 10 m, etwa 3 m von der Wand weg.', 'Ein Kind dribbelt los. Kurz vor jedem Hütchen spielt es den Ball an die Wand und läuft innen am Hütchen vorbei.', 'Den Abpraller nimmt es im Lauf mit und dribbelt zum nächsten Hütchen.', 'Der Nächste startet, sobald der Vordermann am zweiten Hütchen ist. Jeder fertige Lauf ist ein Punkt fürs Team.'],
+    rounds: [['R1', 'Innenseite'], ['R2', 'Außenseite'], ['R3', 'schwacher Fuß'], ['R4', 'Rekordrunde 2 Min']],
+    coaching: ['Pass an die Wand flach und fest, dann kommt er sauber zurück.', 'Nach dem Pass sofort Tempo, nicht stehen bleiben und zuschauen.', 'Abpraller mit dem ersten Kontakt nach vorne mitnehmen.'],
+    vars: [['Leichter', 'Hütchen 2 m von der Wand'], ['Schwerer', 'Abpraller direkt weiter an die Wand spielen'], ['Ohne glatte Wand', 'Langbänke umgedreht als Bande hinstellen']],
+    tip: 'Nach dem Lauf joggen die Kinder in der Hallenmitte zurück zum Start. So kommen sich die Reihen nie in die Quere.',
+    legend: ['dot', 'pass', 'run', 'drib']
+  },
+  {
+    id: 'dreieck', cat: 'Passspiel', title: 'Dreieck-Passen', sub: 'Pass und hinterher', ort: ['Halle', 'Platz'], min: 10, anim: A_dreieck,
+    goal: 'Passen und sofort in Bewegung bleiben: Nach jedem Pass läufst du dem Ball hinterher zur nächsten Ecke.',
+    org: [['Feld', '3 Dreiecke, Seiten 6 m'], ['Kinder', 'je Dreieck 4'], ['Material', '9 Hütchen, 3 Bälle']],
+    steps: ['An einer Ecke stehen zwei Kinder, an den anderen beiden je eins. Wer an der vollen Ecke vorne steht, hat den Ball.', 'Pass zur nächsten Ecke, dann außen herum hinterherlaufen und dort anstellen.', 'Der Ball wandert immer weiter im Kreis, alle sind ständig in Bewegung.', 'Auf Pfiff wechselt die Richtung. Wer passt jetzt in die andere Richtung?'],
+    rounds: [['R1', '2 Kontakte'], ['R2', 'schwacher Fuß'], ['R3', 'direkt'], ['R4', '30 Sek. Pässe zählen']],
+    coaching: ['Ball in die Richtung annehmen, in die du weiterspielst.', 'Vor der Annahme kurz schauen: Wohin geht der nächste Pass?', 'Außen herum laufen, nie durch das Dreieck.'],
+    vars: [['Leichter', 'Seiten 8 m, beliebig viele Kontakte'], ['Schwerer', 'Zwei Bälle pro Dreieck'], ['Wettkampf', 'Welches Dreieck schafft in 30 Sekunden die meisten Pässe?']],
+    tip: 'Pfeif den Richtungswechsel genau dann, wenn ein Kind gerade annimmt. Das schult den Blick und sorgt für viel Gelächter.',
+    legend: ['dot']
+  },
+  {
+    id: 'passgolf', cat: 'Passspiel', title: 'Pass-Golf', sub: 'Mit wenig Pässen ans Ziel', ort: ['Halle', 'Platz'], min: 12, anim: A_passgolf,
+    goal: 'Genau passen und klug laufen: Das Paar braucht möglichst wenig Pässe durch alle 6 Tore.',
+    org: [['Feld', 'ganze Halle'], ['Kinder', '6 Paare, 1 Ball pro Paar'], ['Material', '12 Hütchen = 6 nummerierte Tore']],
+    steps: ['6 Hütchentore stehen im Kreis durch die Halle verteilt, jedes hat eine Nummer.', 'Die Paare spielen die Tore der Reihe nach. Der Ball muss durch jedes Tor gepasst werden.', 'Jeder Pass ist ein Schlag wie beim Golf. Wer passt, läuft gleich zum übernächsten Tor.', 'Wer ist nach allen 6 Toren mit den wenigsten Schlägen fertig? Paare starten an verschiedenen Toren.'],
+    coaching: ['Pass mit der Innenseite, flach und genau durchs Tor.', 'Nach dem Pass sofort loslaufen und dem Partner zeigen, wo du den Ball willst.', 'Lieber zwei sichere Pässe als einen zu weiten.'],
+    vars: [['Leichter', 'Tore 3 m breit'], ['Schwerer', 'Nur der schwache Fuß zählt'], ['Turnier', 'Zwei Durchgänge, die Schläge werden addiert']],
+    tip: 'Lass jedes Paar sein Ergebnis laut ansagen und schreib den Bestwert an die Wand. Beim nächsten Mal wollen alle den Rekord knacken.',
+    legend: ['dot', 'pass', 'run']
+  },
+  {
+    id: 'biathlon', cat: 'Torschuss', title: 'Schuss-Biathlon', sub: 'Treffen oder Strafrunde', ort: ['Halle', 'Platz'], min: 12, anim: A_biathlon,
+    goal: 'Erst dribbeln, dann zielen: Wer trifft, punktet. Wer danebenschießt, läuft eine Strafrunde.',
+    org: [['Feld', 'je Hallenhälfte ein Tor'], ['Kinder', 'Rot an einem Tor, Blau am anderen, je 1 Torwart'], ['Material', '8 Hütchen, jedes Kind mit Ball']],
+    steps: ['Jedes Kind dribbelt durch einen Slalom aus 3 Hütchen bis zur Schusslinie.', 'Dort schießt es flach aufs Tor. Ein Treffer ist ein Punkt fürs Team.', 'Geht der Schuss daneben, läuft das Kind eine Strafrunde um das Strafhütchen.', 'Danach Ball holen und hinten anstellen. Der Torwart wechselt alle 2 Minuten.'],
+    rounds: [['R1', 'Innenseite'], ['R2', 'Spann'], ['R3', 'schwacher Fuß'], ['R4', 'Finale 2 Min']],
+    coaching: ['Im Slalom kleine Kontakte, Ball eng am Fuß.', 'Vor dem Schuss Kopf hoch: Wo ist der Torwart?', 'Lieber genau ins Eck als hart auf den Torwart.'],
+    vars: [['Leichter', 'Schusslinie näher ans Tor'], ['Schwerer', 'Kleines Ziel: nur Tore in die Ecken zählen'], ['Wettkampf', 'Rot gegen Blau: Welches Team hat nach 3 Minuten mehr Treffer?']],
+    tip: 'Der Nächste startet, sobald der Vordermann das zweite Hütchen hinter sich hat. So gibt es kaum Wartezeit.',
+    legend: ['dot', 'drib', 'shot']
+  },
+  {
+    id: 'nachschuss', cat: 'Torschuss', title: 'Abstauber', sub: 'Nachsetzen lohnt sich', ort: ['Halle', 'Platz'], min: 10, anim: A_nachschuss,
+    goal: 'Ein Kind schießt aus der Distanz, das zweite läuft mit und verwertet den Abpraller.',
+    org: [['Feld', 'je Hallenhälfte ein Tor'], ['Kinder', 'je Tor 6: Torwart, Schütze, Abstauber, 3 warten'], ['Material', 'Tore, 6 Bälle je Tor']],
+    steps: ['Der Schütze startet mit Ball etwa 9 m vor dem Tor, der Abstauber steht seitlich daneben.', 'Der Schütze schießt aufs Tor. Der Abstauber startet gleichzeitig Richtung Tor.', 'Lässt der Torwart den Ball abprallen, schießt der Abstauber sofort nach.', 'Rotation: Schütze wird Abstauber, Abstauber wird Torwart, Torwart stellt sich an.'],
+    coaching: ['Abstauber: Schon beim Schuss loslaufen, nicht erst schauen.', 'Nachschuss flach und schnell, bevor der Torwart wieder steht.', 'Schütze: flach und fest aufs Tor, dann gibt es Abpraller.'],
+    vars: [['Leichter', 'Torwart darf Bälle nur abwehren, nicht fangen'], ['Schwerer', 'Ein Verteidiger startet mit dem Abstauber'], ['Wettkampf', 'Abstauber-Tore zählen doppelt']],
+    tip: 'Lobe jeden Abstauber, der losläuft, auch wenn kein Abpraller kommt. So wird das Nachsetzen zur Gewohnheit.',
+    legend: ['dot', 'pass', 'run', 'shot']
+  },
+  {
+    id: 'torkreisel', cat: 'Torschuss', title: 'Torschuss-Kreisel', sub: 'Rundlauf über beide Tore', ort: ['Halle'], min: 12, anim: A_torkreisel,
+    goal: 'Ständig in Bewegung: Pass zum Wandspieler, steil gehen, abschließen und auf der anderen Seite weiter.',
+    org: [['Feld', 'ganze Halle, beide Tore'], ['Kinder', 'je Seite 1 Torwart, 1 Wandspieler, Rest im Kreisel'], ['Material', 'Tore, jedes Kind mit Ball']],
+    steps: ['An jeder Hallenhälfte steht ein Wandspieler an der Seite, im Tor ein Torwart.', 'Das erste Kind dribbelt von der Mitte los und passt zum Wandspieler.', 'Es geht sofort steil, bekommt den Ball in den Lauf zurück und schießt aufs Tor.', 'Danach Ball holen und an der Mitte für die andere Seite anstellen. Wandspieler und Torwart wechseln alle 2 Minuten.'],
+    coaching: ['Pass zum Wandspieler fest und flach, dann sofort sprinten.', 'Den Ball im Lauf nehmen und mit dem zweiten Kontakt schießen.', 'Wandspieler: Ball in den Lauf spielen, nicht in die Füße.'],
+    vars: [['Leichter', 'Wandspieler stoppt den Ball, Schütze holt ihn sich'], ['Schwerer', 'Abschluss direkt'], ['Wettkampf', 'Welche Seite trifft in 2 Minuten öfter?']],
+    tip: 'Der Nächste startet, sobald der Vordermann geschossen hat. Bei 12 Kindern kommt so jedes Kind etwa jede halbe Minute zum Abschluss.',
+    legend: ['dot', 'pass', 'run', 'drib', 'shot']
+  },
+  {
+    id: 'aufdrehen', cat: 'Torschuss', title: 'Aufdrehen und Schießen', sub: 'Rücken zum Tor', ort: ['Halle', 'Platz'], min: 10, anim: A_aufdrehen,
+    goal: 'Mit dem Rücken zum Tor den Pass annehmen, mit dem ersten Kontakt aufdrehen und schnell abschließen.',
+    org: [['Feld', 'je Hallenhälfte ein Tor'], ['Kinder', 'je Tor 6: Torwart, Passgeber, Dreher, 3 warten'], ['Material', 'Tore, 6 Bälle je Tor']],
+    steps: ['Der Dreher steht etwa 8 m vor dem Tor mit dem Rücken zum Tor. Der Passgeber steht 7 m vor ihm.', 'Der Passgeber spielt flach in den Fuß. Der Dreher kommt dem Ball entgegen.', 'Mit der Annahme dreht er sich zum Tor auf und schießt sofort.', 'Danach tauschen die beiden die Rollen. Nach 3 Schüssen kommt das nächste Paar.'],
+    rounds: [['R1', 'Aufdrehen rechts'], ['R2', 'Aufdrehen links'], ['R3', 'mit Schulterblick vorher'], ['R4', 'passiver Verteidiger im Rücken']],
+    coaching: ['Vor dem Pass über die Schulter schauen: Wo ist der Torwart?', 'Ball mit der Innenseite des hinteren Fußes annehmen und gleich mitdrehen.', 'Nach dem Aufdrehen nicht lange dribbeln, schnell schießen.'],
+    vars: [['Leichter', 'Ball erst stoppen, dann drehen'], ['Schwerer', 'Ein Verteidiger steht dicht hinter dem Dreher'], ['Wettkampf', 'Paar gegen Paar: Wer trifft öfter?']],
+    tip: 'Mach das Aufdrehen einmal langsam vor und lass alle es ohne Tor nachmachen. Erst dann mit Schuss, so klappt es viel schneller.',
+    legend: ['dot', 'pass', 'drib', 'shot']
+  },
+  {
+    id: 'linienduell', cat: '1 gegen 1', title: 'Linien-Duell', sub: 'Sohle auf die Linie', ort: ['Halle', 'Platz'], min: 12, anim: A_linienduell,
+    goal: 'Mutig ins 1 gegen 1 gehen und den Ball sicher bis hinter die Linie bringen.',
+    org: [['Feld', '3 Felder à 15 × 5 m'], ['Kinder', 'je Feld 4: 2 Rot, 2 Blau'], ['Material', '12 Hütchen, je Feld 2 Bälle']],
+    steps: ['In jedem Feld stehen Rot und Blau an gegenüberliegenden Linien.', 'Der Verteidiger passt dem Angreifer den Ball zu und läuft ihm sofort entgegen.', 'Der Angreifer dribbelt über die gegnerische Linie und stoppt den Ball dort mit der Sohle. Das ist ein Punkt.', 'Nach jedem Duell wechseln Angreifer und Verteidiger. Nach 3 Minuten rotieren alle ein Feld weiter.'],
+    rounds: [['R1', 'frei'], ['R2', 'nur schwacher Fuß'], ['R3', 'Finte Pflicht'], ['R4', 'Duell in 6 Sekunden']],
+    coaching: ['Mit Tempo auf den Verteidiger zu, kurz vorher Finte.', 'Nach der Finte sofort beschleunigen und an ihm vorbei.', 'Als Verteidiger schnell anlaufen, dann abbremsen und seitlich stellen.'],
+    vars: [['Leichter', 'Feld 6 m breit'], ['Schwerer', 'Verteidiger startet schon beim Pass'], ['Wettkampf', 'Rot gegen Blau über alle Felder']],
+    tip: 'Mach die Felder bewusst schmal. So muss der Angreifer am Gegner vorbei und kann ihm nicht einfach ausweichen.',
+    legend: ['dot', 'pass', 'drib']
+  },
+  {
+    id: 'abschirmen', cat: '1 gegen 1', title: 'Rücken zum Gegner', sub: 'Abschirmen und Aufdrehen', ort: ['Halle', 'Platz'], min: 12, anim: A_abschirmen,
+    goal: 'Den Ball mit dem Körper schützen, wenn der Gegner im Rücken steht, und dann klug aufdrehen.',
+    org: [['Feld', '4 Felder à 15 × 12 m'], ['Kinder', 'je Feld 3: Passgeber, Angreifer, Verteidiger'], ['Material', '16 Hütchen (je Feld 2 Tore), Bälle beim Passgeber']],
+    steps: ['Der Angreifer steht mit dem Gesicht zum Passgeber, der Verteidiger direkt hinter ihm.', 'Der Passgeber spielt flach in den Fuß des Angreifers.', 'Der Angreifer schirmt den Ball ab, dreht weg vom Gegner auf und dribbelt durch eins der zwei Hütchentore.', 'Erobert der Verteidiger den Ball, passt er zum Passgeber zurück. Nach 3 Versuchen Rollen tauschen.'],
+    coaching: ['Körper zwischen Gegner und Ball, leicht in die Knie, Arme breit.', 'Ball mit dem Fuß annehmen, der weiter weg vom Gegner ist.', 'Spür, wo der Gegner drückt, und dreh zur anderen Seite auf.'],
+    vars: [['Leichter', 'Verteidiger darf erst angreifen, wenn der Ball angenommen ist'], ['Schwerer', 'Nur 4 Sekunden bis zum Tor'], ['Spaß', 'Gelingt ein Übersteiger beim Aufdrehen, zählt es doppelt']],
+    tip: 'Mach das Abschirmen zuerst ohne Gegner vor und lass die Kinder spüren, wie breit sie sich machen können. Danach klappt es im Duell viel besser.',
+    legend: ['dot', 'pass', 'run', 'drib']
+  },
+  {
+    id: 'ballraeuber', cat: '1 gegen 1', title: 'Ballräuber', sub: 'Wer verliert, wird Räuber', ort: ['Halle', 'Platz'], min: 10, anim: A_ballraeuber,
+    goal: 'Ball sichern im Gewühl und sofort nachsetzen, wenn er weg ist.',
+    org: [['Feld', '20 × 20 m'], ['Kinder', '9 dribbeln, 3 Räuber ohne Ball'], ['Material', '4 Hütchen, 9 Bälle, 3 gelbe Leibchen']],
+    steps: ['Alle mit Ball dribbeln im Feld. Die 3 Räuber halten ein gelbes Leibchen in der Hand.', 'Die Räuber versuchen, einen Ball zu erobern.', 'Wer den Ball verliert, bekommt das Leibchen und ist jetzt Räuber.', 'Runden à 90 Sekunden. Wer am Ende kein Leibchen hat, bekommt einen Punkt.'],
+    coaching: ['Kopf hoch: Wo sind die Räuber?', 'Ball eng am Fuß und den Körper zwischen Räuber und Ball bringen.', 'Ball verloren? Sofort Leibchen nehmen und zurückholen.'],
+    vars: [['Leichter', 'Nur 2 Räuber'], ['Schwerer', 'Feld kleiner, 4 Räuber'], ['Spaß', 'Räuber dürfen den Ball nur aus dem Feld schießen, dann muss das Kind eine Strafrunde dribbeln']],
+    tip: 'Starte mit wenigen Räubern und stell nach 30 Sekunden einen weiteren dazu. So steigt die Spannung, und alle müssen den Kopf immer öfter heben.',
+    legend: ['dot']
+  },
+  {
+    id: 'eckenduell', cat: '1 gegen 1', title: 'Duell aus der Ecke', sub: '1 gegen 1 aufs Tor', ort: ['Halle'], min: 12, anim: A_eckenduell,
+    goal: 'Ball mitnehmen, Gegner ausspielen und abschließen. Der Verteidiger kommt aus einer anderen Richtung.',
+    org: [['Feld', 'je Hallenhälfte ein Tor'], ['Kinder', 'je Tor 6: 2 Rot, 3 Blau, 1 Torwart (wechselt)'], ['Material', 'Handballtore, Bälle beim Trainer']],
+    steps: ['Rot wartet an der Mittellinie in der Ecke, Blau an der Grundlinie in der gegenüberliegenden Ecke.', 'Du passt von der Seitenlinie schräg ins Feld. Die Ersten beider Reihen starten sofort.', 'Rot nimmt den Ball mit und spielt 1 gegen 1 aufs Tor. Erobert Blau den Ball, dribbelt Blau über die Mittellinie.', 'Danach stellen sich beide wieder an. Nach jeder Runde Seiten tauschen, der Torwart wechselt.'],
+    coaching: ['Erste Ballannahme schon Richtung Tor.', 'Verteidiger: auf dem kürzesten Weg zwischen Ball und Tor laufen.', 'Im Strafraum nicht lange zögern: früh und flach abschließen.'],
+    vars: [['Leichter', 'Verteidiger startet erst, wenn Rot den Ball berührt'], ['Schwerer', 'Zwei Verteidiger aus zwei Ecken: 1 gegen 2'], ['Teams', 'Rot gegen Blau, Tore und Konter zählen']],
+    tip: 'Pass mal kurz, mal lang und mal hoch. So weiß niemand vorher, wer zuerst am Ball ist, und jedes Duell sieht anders aus.',
+    legend: ['dot', 'pass', 'run', 'drib', 'shot']
+  },
+  {
+    id: 'linientore', cat: 'Spielform', title: 'Aufsteiger-Turnier', sub: '2 gegen 2 auf Linientore', ort: ['Halle', 'Platz'], min: 15, anim: A_linientore,
+    goal: 'Viele Ballkontakte im 2 gegen 2: dribbeln, passen und den freien Raum hinter der Linie finden.',
+    org: [['Feld', '3 Felder à 12 × 17 m'], ['Kinder', '6 Zweierteams, je Feld 2 gegen 2'], ['Material', '12 Hütchen, 3 Bälle, Leibchen']],
+    steps: ['In jedem Feld spielen zwei Zweierteams gegeneinander. Kein Torwart.', 'Ein Tor zählt, wenn man über die gegnerische Grundlinie dribbelt und den Ball dahinter stoppt.', 'Jede Runde dauert 3 Minuten. Der Sieger steigt ein Feld auf, der Verlierer steigt ab.', 'Im Königsfeld bleibt der Sieger stehen. Wer am Ende im Königsfeld gewinnt, ist König.'],
+    coaching: ['Breit stehen, dann hat dein Partner immer eine Anspielstation.', 'Ist vor dir Platz, dribbel mutig los.', 'Ball verloren? Zu zweit sofort nachsetzen.'],
+    vars: [['Leichter', 'Felder breiter'], ['Schwerer', 'Tor zählt nur nach einem Pass'], ['Bei Unentschieden', 'Schere, Stein, Papier oder ein Elfmeter entscheidet']],
+    tip: 'Ruf den Wechsel laut und schnell aus. Je kürzer die Pausen zwischen den Runden, desto mehr Spielzeit hat jedes Kind.',
+    legend: ['dot', 'pass', 'drib']
+  },
+  {
+    id: 'bandenfussball', cat: 'Spielform', title: 'Banden-Fußball', sub: '3 gegen 3 auf Langbänke', ort: ['Halle'], min: 12, anim: A_bandenfussball,
+    goal: 'Hallenfußball pur: Die Wand spielt mit. Wer die Bande clever nutzt, kommt leichter zum Abschluss.',
+    org: [['Feld', 'je Hallenhälfte ein Spiel'], ['Kinder', '4 Dreierteams, 3 gegen 3'], ['Material', '4 Langbänke als Tore, 2 Bälle, Leibchen']],
+    steps: ['An beiden Enden jedes Feldes liegt eine umgedrehte Langbank. Ein Treffer an die Bank ist ein Tor.', 'Die Seitenwand ist im Spiel: Pässe über die Bande sind erlaubt und erwünscht.', 'Kein Torwart. Vor der Bank darf niemand stehen bleiben.', 'Spiele à 4 Minuten, danach wechseln die Gegner.'],
+    coaching: ['Pass an die Bande flach und fest, dann kommt der Ball sauber zurück.', 'Lauf dorthin, wo der Ball von der Wand abprallt.', 'Flach auf die Bank schießen, hohe Bälle springen drüber.'],
+    vars: [['Bande', 'Tor nach Bandenpass zählt doppelt'], ['Schwerer', 'Maximal 3 Kontakte'], ['Mehr Tore', 'Zwei Bänke pro Seite nebeneinander']],
+    tip: 'Zeig einmal kurz, wie der Abprallwinkel funktioniert. Danach entdecken die Kinder die Bande von selbst als vierten Mitspieler.',
+    legend: ['dot', 'pass', 'run', 'drib', 'shot']
+  },
+  {
+    id: 'umschalten', cat: 'Spielform', title: 'Umschalt-Spiel', sub: '3 gegen 2, dann Konter', ort: ['Halle', 'Platz'], min: 15, anim: A_umschalten,
+    goal: 'Nach Ballgewinn sofort nach vorn spielen und nach Ballverlust sofort zurück. Wer schneller umschaltet, gewinnt.',
+    org: [['Feld', 'je Hallenhälfte ein Tor, 2 Hütchentore an der Mittellinie'], ['Kinder', 'je Tor 6: 3 Rot, 2 Blau, 1 Torwart'], ['Material', 'Handballtore, 8 Hütchen, Bälle an der Mittellinie']],
+    steps: ['Rot greift mit 3 gegen 2 auf das Handballtor an.', 'Erobern Blau oder der Torwart den Ball, kontern sie sofort auf die zwei Hütchentore an der Mittellinie.', 'Rot muss nach Ballverlust sofort zurück und die Hütchentore verteidigen.', 'Tor für Rot und Konter-Tor für Blau zählen je einen Punkt. Nach 2 Minuten Rollen tauschen.'],
+    coaching: ['Ballgewinn? Erster Blick nach vorn, nicht erst den Ball stoppen.', 'Ballverlust? Sofort umdrehen und zurücksprinten.', 'Beim Konter breit laufen, damit es ein echtes 2 gegen 1 wird.'],
+    vars: [['Leichter', 'Rot darf nach Ballverlust nur mit einem Spieler zurück'], ['Schwerer', 'Konter muss in 6 Sekunden fertig sein'], ['Torwart', 'Torwart darf den Konter mit einem Abwurf starten']],
+    tip: 'Klatsche laut in die Hände, sobald der Ball die Seite wechselt. Das Signal hilft den Kindern, das Umschalten zu spüren.',
+    legend: ['dot', 'pass', 'drib']
+  },
+  {
+    id: 'endzone', cat: 'Spielform', title: 'Endzonen-Spiel', sub: '3 gegen 3 mit Pass in die Zone', ort: ['Halle', 'Platz'], min: 12, anim: A_endzone,
+    goal: 'Freilaufen in die Tiefe und den Pass zum richtigen Zeitpunkt spielen.',
+    org: [['Feld', 'je Hallenhälfte, Endzonen 3 m tief'], ['Kinder', '4 Dreierteams, 3 gegen 3'], ['Material', '16 Hütchen, 2 Bälle, Leibchen']],
+    steps: ['An beiden Enden des Feldes ist eine 3 m tiefe Endzone mit Hütchen markiert.', 'Ein Punkt zählt, wenn ein Mitspieler den Pass in der gegnerischen Endzone annimmt und mit der Sohle stoppt.', 'In die Zone dribbeln ist verboten. Verteidiger dürfen die Zone nicht betreten.', 'Nach einem Punkt startet das andere Team an der eigenen Endzone. Spiele à 4 Minuten.'],
+    coaching: ['Nicht in der Zone warten: erst kurz kommen, dann in die Tiefe starten.', 'Pass in den Lauf, nicht auf den Mitspieler.', 'Ballführender: Kopf hoch, wer läuft gerade frei?'],
+    vars: [['Leichter', 'Zone 4 m tief'], ['Schwerer', 'Punkt nur nach Direktannahme'], ['Spaß', 'Annahme mit dem Oberschenkel oder der Brust zählt doppelt']],
+    tip: 'Erkläre die Regel mit einem Beispiel: Du zeigst den Laufweg, ein Kind spielt den Pass. Danach verstehen alle sofort, warum Timing wichtig ist.',
+    legend: ['dot', 'pass', 'run']
   }
 ];
 
