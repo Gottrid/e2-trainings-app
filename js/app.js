@@ -159,7 +159,7 @@ function viewHome() {
     <div class="list">${sorted().map(x => sessionRow(x)).join('')}</div>
     <div class="sec-title"><h2>Übungsbibliothek</h2><a href="#uebungen">Alle ${DRILLS.length} ansehen</a></div>
     <div class="catgrid">${Object.keys(CATS).filter(c => counts[c]).map(c => `<a class="catcard" href="#uebungen" data-cat="${esc(c)}" style="--c:${CATS[c]}"><span>${esc(c)}</span><b>${counts[c]}</b></a>`).join('')}</div>
-    <footer class="foot"><span>E2 Training · Version 1.4.0</span><span>Jede Woche eine neue Einheit</span></footer>`;
+    <footer class="foot"><span>E2 Training · Version 1.4.1</span><span>Jede Woche eine neue Einheit</span></footer>`;
   mountDiagram(view.querySelector('.next-art svg'), cover.anim);
   $('homeStart').addEventListener('click', () => tmOpen(s.id));
   view.querySelectorAll('.catcard').forEach(a => a.addEventListener('click', () => { libFilter = a.dataset.cat; }));
@@ -206,7 +206,7 @@ function viewSession(id) {
       <label for="note" style="display:block;color:var(--muted);font-size:14px;margin-bottom:6px">Notizen (Was hat geklappt? Wer ist aufgefallen?)</label>
       <textarea id="note" placeholder="z. B. Duell-Arena super, Pass-Jagd zu wild …"></textarea>
       <div class="row" style="margin-top:10px"><a class="smallbtn" id="ghFb" href="https://github.com/Gottrid/e2-trainings-app/issues/new" target="_blank" rel="noopener" style="text-decoration:none">An Claude senden</a><button type="button" class="smallbtn alt" id="copyFb">Text kopieren</button></div>
-      <p style="margin:10px 0 0;color:var(--muted);font-size:13px">„An Claude senden“ öffnet GitHub mit fertigem Text. Dort nur noch auf „Create“ tippen, dann fließt die Rückmeldung in die Planung der nächsten Woche ein.</p>
+      <p style="margin:10px 0 0;color:var(--muted);font-size:13px">„An Claude senden“ öffnet GitHub mit fertigem Text. Dort nur noch auf „Create“ tippen, dann fließt die Rückmeldung in die Planung der nächsten Woche ein. Dein Ablauf wird automatisch mitgeschickt.</p>
     </section>`;
   // Stationen
   const st = $('stations');
@@ -250,12 +250,19 @@ function viewSession(id) {
     const r = S.rate[s.id] || {};
     const good = its.filter(i => r[i.idx] === 'up').map(i => i.title), bad = its.filter(i => r[i.idx] === 'down').map(i => i.title);
     const present = Object.values(S.att[s.id] || {}).filter(Boolean).length;
+    const custom = isCustom(s), mine = planOf(s).map(p => p.d).filter(Boolean), sug = s.plan.map(p => p.d).filter(Boolean);
+    const name = id => (drillById(id) || { title: id }).title;
+    const ablauf = `Ablauf (${custom ? 'selbst zusammengestellt' : 'Vorschlag unverändert'}): ` + its.map(i => i.pause ? `Trinkpause ${i.min}'` : `${i.title} ${i.min}'`).join(', ');
+    const added = custom ? mine.filter(d => !sug.includes(d)).map(name) : [], removed = custom ? sug.filter(d => !mine.includes(d)).map(name) : [];
     const txt = [`Rückmeldung Training ${fmtDate(s.date, { day: '2-digit', month: '2-digit', year: 'numeric' })} – ${s.title}`,
       fb.stars ? `Bewertung: ${'★'.repeat(fb.stars)}${'☆'.repeat(5 - fb.stars)} (${fb.stars}/5)` : 'Bewertung: –',
       present ? `Anwesend: ${present} Kinder` : null,
       good.length ? `Gut: ${good.join(', ')}` : null,
       bad.length ? `Nicht so gut: ${bad.join(', ')}` : null,
-      fb.text ? `Notiz: ${fb.text}` : null].filter(Boolean).join('\n');
+      fb.text ? `Notiz: ${fb.text}` : null,
+      ablauf,
+      added.length ? `Selbst dazugenommen: ${added.join(', ')}` : null,
+      removed.length ? `Aus dem Vorschlag rausgenommen: ${removed.join(', ')}` : null].filter(Boolean).join('\n');
     return txt;
   };
   $('copyFb').addEventListener('click', async () => { toast((await copy(fbText())) ? 'Rückmeldung kopiert' : 'Kopieren nicht möglich'); });
