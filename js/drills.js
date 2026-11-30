@@ -1290,6 +1290,40 @@ function A_abpraller() {
   };
 }
 
+function A_klatschwechsel() {
+  const loop = 8, Y1 = 44, Y2 = 146;
+  const fA = y => [46, y], fB = y => [154, y];
+  // Gruppe oben: Schritt 2, ein Ball, Kommando „Klatsch!“ oder „Wechsel!“
+  const M1 = kf([[0, 100, Y1], [.8, 92, Y1], [1.35, 92, Y1], [1.8, 100, Y1], [2.8, 94, Y1], [3.3, 102, Y1], [3.85, 102, Y1], [4.3, 100, Y1], [4.8, 108, Y1], [5.35, 108, Y1], [5.8, 100, Y1], [6.8, 106, Y1], [7.3, 98, Y1], [7.85, 98, Y1], [loop, 100, Y1]]);
+  const b1 = seq([[.3, at(fA(Y1))], [.8, mv(fA(Y1), [86, Y1], .3, .8)], [.85, at([86, Y1])], [1.35, mv([86, Y1], fA(Y1), .85, 1.35)],
+    [2.3, at(fA(Y1))], [2.8, mv(fA(Y1), [88, Y1], 2.3, 2.8)], [3.3, ospline([[88, Y1], [94, Y1 + 9], [102, Y1 + 10], [108, Y1]], 2.8, 3.3)], [3.35, at([108, Y1])], [3.85, mv([108, Y1], fB(Y1), 3.35, 3.85)],
+    [4.3, at(fB(Y1))], [4.8, mv(fB(Y1), [114, Y1], 4.3, 4.8)], [4.85, at([114, Y1])], [5.35, mv([114, Y1], fB(Y1), 4.85, 5.35)],
+    [6.3, at(fB(Y1))], [6.8, mv(fB(Y1), [112, Y1], 6.3, 6.8)], [7.3, ospline([[112, Y1], [106, Y1 + 9], [98, Y1 + 10], [92, Y1]], 6.8, 7.3)], [7.35, at([92, Y1])], [7.85, mv([92, Y1], fA(Y1), 7.35, 7.85)], [99, at(fA(Y1))]]);
+  // Gruppe unten: Schritt 3, zwei Bälle, die Mitte läuft entgegen und lässt klatschen
+  const u = t => t % 4;
+  const M2k = kf([[0, 100, Y2], [.6, 82, Y2], [1.4, 82, Y2], [1.9, 100, Y2], [2.5, 118, Y2], [3.4, 118, Y2], [4, 100, Y2]]);
+  const bA2 = seq([[.5, at(fA(Y2))], [.9, mv(fA(Y2), [76, Y2], .5, .9)], [.95, at([76, Y2])], [1.35, mv([76, Y2], fA(Y2), .95, 1.35)], [99, at(fA(Y2))]]);
+  const bB2 = seq([[2.4, at(fB(Y2))], [2.8, mv(fB(Y2), [124, Y2], 2.4, 2.8)], [2.85, at([124, Y2])], [3.25, mv([124, Y2], fB(Y2), 2.85, 3.25)], [99, at(fB(Y2))]]);
+  const ph = t => Math.floor(t / 2) % 4;
+  return {
+    loop, vb: '0 -16 200 196',
+    statics: g => {
+      [Y1, Y2].forEach(y => [40, 100, 160].forEach(x => cone(g, x, y - 12)));
+      txt(g, 100, 22, 'SCHRITT 2 · EIN BALL', 5.5); txt(g, 100, 124, 'SCHRITT 3 · ZWEI BÄLLE', 5.5);
+      arrow(g, 'pass', [[52, Y1 - 4], [84, Y1 - 4]]); arrow(g, 'pass', [[84, Y1 + 5], [52, Y1 + 5]]); arrow(g, 'pass', [[112, Y1 + 5], [148, Y1 + 5]]);
+      txt(g, 68, Y1 + 15, 'KLATSCH', 4.6); txt(g, 130, Y1 + 15, 'WECHSEL', 4.6);
+      arrow(g, 'run', [[96, Y2 + 10], [84, Y2 + 10]]); arrow(g, 'run', [[104, Y2 + 10], [116, Y2 + 10]]);
+      arrow(g, 'pass', [[52, Y2 - 4], [74, Y2 - 4]]); arrow(g, 'pass', [[148, Y2 - 4], [126, Y2 - 4]]);
+      txt(g, 100, 174, 'Abstand je 6 m · 4 Gruppen parallel', 5.5);
+    },
+    hud: t => { const p = ph(t), k = p % 2 === 0; return { txt: (p < 2 ? 'A' : 'B') + (k ? ' ruft: direkt zurück' : ' ruft: aufdrehen, weiter'), col: k ? COL.yellow : COL.green, score: k ? '„KLATSCH!“' : '„WECHSEL!“' }; },
+    actors: [
+      { kind: 'p', color: 'blue', label: 'A', pos: at([40, Y1]) }, { kind: 'p', color: 'blue', label: 'B', pos: at([160, Y1]) }, { kind: 'p', color: 'red', label: 'M', pos: M1 },
+      { kind: 'p', color: 'blue', label: 'A', pos: at([40, Y2]) }, { kind: 'p', color: 'blue', label: 'B', pos: at([160, Y2]) }, { kind: 'p', color: 'red', label: 'M', pos: t => M2k(u(t)) },
+      { kind: 'ball', pos: b1 }, { kind: 'ball', pos: t => bA2(u(t)) }, { kind: 'ball', pos: t => bB2(u(t)) }]
+  };
+}
+
 /* ================= Übungen ================= */
 
 export const DRILLS = [
@@ -1398,6 +1432,17 @@ export const DRILLS = [
     vars: [['Leichter', 'Quadrat 8 × 8 m, beliebig viele Kontakte'], ['Schwerer', 'Nur Direktpässe'], ['Spaß', 'Du rufst „Wechsel!“: Alle Gruppen sprinten mit Ball ins nächste Quadrat'], ['Bei 13 Kindern', 'Ein Kind wartet außen am Quadrat und tauscht nach jeder Runde rein']],
     tip: 'Stell dich zur Gruppe mit den wenigsten Pässen und zeig mit der Hand auf die freie Ecke. Nach zwei Runden brauchen sie dich nicht mehr.',
     legend: ['dot']
+  },
+  {
+    id: 'klatschwechsel', cat: 'Passspiel', title: 'Klatsch oder Wechsel', sub: 'Passen zu dritt auf Kommando', ort: ['Halle', 'Platz'], min: 12, anim: A_klatschwechsel,
+    goal: 'Ballannahme mit Köpfchen: Auf Kommando direkt zurückspielen oder mit dem ersten Kontakt aufdrehen.',
+    org: [['Feld', '4 Linien à 12 m, Hütchen alle 6 m'], ['Kinder', 'Dreiergruppen: 2 außen, 1 in der Mitte'], ['Material', '12 Hütchen, 1 bis 2 Bälle pro Gruppe']],
+    steps: ['Schritt 1: Ein Ball. Außen passt in die Mitte. Die Mitte nimmt den Ball mit einem Kontakt mit, dreht auf und passt zum anderen Außenspieler. So geht es hin und her.', 'Schritt 2: Kurz vor dem Pass ruft der Außenspieler ein Kommando. „Klatsch!“ heißt direkt zurückspielen. „Wechsel!“ heißt aufdrehen und zum anderen Außenspieler passen.', 'Höchstens zweimal hintereinander „Klatsch!“, danach muss „Wechsel!“ kommen.', 'Schritt 3: Zwei Bälle, beide Außenspieler haben einen. Die Mitte läuft dem Passgeber entgegen, lässt den Ball klatschen und läuft dann zum anderen.', 'Nach 60 Sekunden geht ein Außenspieler in die Mitte, bis jeder dran war.'],
+    rounds: [['S1', 'aufdrehen, ein Ball'], ['S2', 'Klatsch oder Wechsel'], ['S3', 'zwei Bälle, entgegenlaufen']],
+    coaching: ['In der Mitte vor jedem Pass kurz über die Schulter schauen.', 'Seitlich offen zum Ball stehen, dann klappt das Aufdrehen mit einem Kontakt.', 'Außen laut und früh rufen, damit die Mitte Zeit zum Entscheiden hat.'],
+    vars: [['Leichter', 'Abstände 4 m, zwei Kontakte erlaubt'], ['Schwerer', 'Kommando erst, wenn der Ball schon rollt'], ['Wettkampf', 'Welche Gruppe schafft in 60 Sekunden die meisten Pässe ohne Fehler?']],
+    tip: 'Bei 13 Kindern gibt es eine Vierergruppe: Das vierte Kind wartet hinter einem Außenspieler und rückt beim Wechsel nach.',
+    legend: ['dot', 'pass', 'run']
   },
   {
     id: 'abpraller', cat: 'Torschuss', title: 'Abpraller-Runde', sub: 'Wand, Bank, Schuss', ort: ['Halle'], min: 12, anim: A_abpraller,
