@@ -697,7 +697,6 @@ function A_fintenkreuz() {
   };
 }
 
-/* ================= Übungen ================= */
 
 /* ---------- Bibliothek: Passspiel und Torschuss ---------- */
 // Zusatz-Übungen: Passspiel und Torschuss (Halle, E-Jugend)
@@ -970,7 +969,6 @@ function A_aufdrehen() {
   };
 }
 
-/* ================= Übungen ================= */
 
 /* ---------- Bibliothek: 1 gegen 1 und Spielform ---------- */
 // Weitere Übungen: 1 gegen 1 und Spielformen (Halle)
@@ -1233,7 +1231,64 @@ function A_endzone() {
   };
 }
 
-/* ================= Übungen ================= */
+
+function A_abpraller() {
+  const L = 12;
+  const C1 = [50, 60], N1 = [.63, .777], AX1 = [.777, -.63];          // Bank 1, Fläche zeigt zur Schussposition
+  const HIT = [C1[0] + N1[0] * 3.5, C1[1] + N1[1] * 3.5], SHOT = [71, 94];
+  const SLALOM = [[94, 180], [104, 164], [114, 176], [124, 188], [134, 176], [144, 164], [154, 176], [164, 188], [176, 176], [180, 160]];
+  const P = seq([
+    [0.8, kf([[0, 176, 40], [.8, 156, 40]])],
+    [1.5, kf([[.8, 156, 40], [1.5, 123, 40]])],
+    [2.25, kf([[1.5, 123, 40], [1.6, 121, 40], [2.25, 78, 40]])],
+    [3.7, ospline([[78, 40], [88, 54], [94, 72], [88, 86]], 2.25, 3.7)],
+    [4.3, kf([[3.7, 88, 86], [4.3, 78, 96]])],
+    [5.5, kf([[4.3, 78, 96], [4.7, 72, 100], [5.5, 22, 124]])],
+    [6.7, ospline([[22, 124], [28, 156], [46, 180], [74, 188], [94, 180]], 5.5, 6.7)],
+    [8.7, ospline(SLALOM, 6.7, 8.7)],
+    [10, kf([[8.7, 180, 160], [9.2, 162, 128], [9.7, 154, 92], [10, 158, 70]])],
+    [99, kf([[10, 158, 70], [11, 176, 40], [L, 176, 40]])]
+  ]);
+  const bP = ballOf(P, 5.5);
+  const ball = seq([
+    [.8, bP], [1.15, mv(bP(.79), [136, 1], .8, 1.15, 'lin')], [1.5, mv([136, 1], bP(1.5), 1.15, 1.5)],
+    [1.55, bP], [1.9, mv(bP(1.54), [96, 1], 1.55, 1.9, 'lin')], [2.25, mv([96, 1], bP(2.25), 1.9, 2.25)],
+    [3.7, bP], [4.0, mv(bP(3.69), HIT, 3.7, 4.0, 'lin')], [4.35, mv(HIT, SHOT, 4.0, 4.35)],
+    [4.6, mv(SHOT, [-1, 110], 4.35, 4.6, 'lin')], [4.75, mv([-1, 110], [-5, 110.5], 4.6, 4.75)], [5.0, at([-5, 110.5])],
+    [5.5, mv([-5, 110.5], bP(5.5), 5.0, 5.5)],
+    [8.7, bP], [9.1, mv(bP(8.69), [181, 104], 8.7, 9.1)], [9.4, at([181, 104])], [10, mv([181, 104], bP(10), 9.4, 10)],
+    [11, bP], [99, mv(bP(10.99), bP(0), 11, 11.6)]
+  ]);
+  const runner = (off, label) => {
+    const w = t => ((t + off) % L + L) % L;
+    return [{ kind: 'p', color: 'blue', label, pos: t => P(w(t)) }, { kind: 'ball', pos: t => ball(w(t)) }];
+  };
+  const A = runner(0, '1'), B = runner(L / 2, '2');
+  const GK = kf([[0, 8, 100], [4.3, 8, 100], [4.6, 9, 88], [5.3, 9, 88], [6, 8, 100], [10.3, 8, 100], [10.6, 9, 88], [11.3, 9, 88], [L, 8, 100]]);
+  const benchAt = (g, c, a, len) => el('rect', { x: -len / 2, y: -3, width: len, height: 6, rx: 1.5, fill: '#8a5a2b', stroke: '#5e3b1a', 'stroke-width': 1, transform: `translate(${c[0]},${c[1]}) rotate(${a})` }, g);
+  return {
+    loop: L, vb: '-14 -32 228 240', hall: true,
+    statics: g => {
+      el('rect', { x: -14, y: -11, width: 228, height: 7, fill: '#3a3f4b' }, g); txt(g, 210, -5.6, 'BANDE / HALLENWAND', 4.6, 'end', 'rgba(255,255,255,.85)');
+      [96, 116, 136, 156].forEach(x => cone(g, x, 22)); [104, 124, 144, 164].forEach(x => cone(g, x, 176));
+      benchAt(g, C1, Math.atan2(AX1[1], AX1[0]) * 180 / Math.PI, 36); benchAt(g, [58, 152], 45, 40);
+      txt(g, 26, 52, 'BANK', 5); txt(g, 84, 150, 'BANK', 5, 'start');
+      el('path', { d: 'M170,72 L192,72 L192,120 L170,120', fill: 'none', stroke: '#fff', 'stroke-width': 1.6, opacity: .9 }, g); txt(g, 181, 66, '2. TOR', 5);
+      arrow(g, 'pass', [[150, 37], [137, 5]]); arrow(g, 'pass', [[135, 5], [121, 36]]); arrow(g, 'pass', [[114, 37], [97, 5]]); arrow(g, 'pass', [[95, 5], [84, 38]]);
+      arrow(g, 'drib', [[82, 46], [92, 63], [91, 80]]); arrow(g, 'pass', [[83, 87], [58, 66]]); arrow(g, 'shot', [[66, 96], [4, 109]]);
+      arrow(g, 'drib', [[25, 132], [31, 160], [48, 180], [76, 186]]); curve(g, ospline(SLALOM, 0, 1));
+      arrow(g, 'pass', [[181, 152], [182, 112]]); arrow(g, 'pass', [[176, 101], [162, 76]]); arrow(g, 'drib', [[161, 64], [171, 48]]);
+      txt(g, -8, 206, 'Zweite Gruppe spiegelverkehrt am anderen Tor', 6, 'start');
+    },
+    hud: t => t < 2.25 ? { txt: 'Wand-Slalom: Ball an die Bande', col: '#fff' } : t < 3.7 ? { txt: 'Zur Mitte dribbeln', col: COL.blue } : t < 4.35 ? { txt: 'Pass gegen die Bank', col: COL.yellow }
+      : t < 5.3 ? { txt: 'Abpraller direkt aufs Tor!', col: COL.orange, big: t >= 4.65 ? 'TOR!' : '' } : t < 6.7 ? { txt: 'Eigenen Ball holen, hinten herum', col: COL.blue } : t < 8.7 ? { txt: 'Slalom durch die Hütchen', col: COL.violet }
+      : t < 10 ? { txt: 'Pass zum 2. Tor, Ball kommt zurück', col: '#fff' } : { txt: 'An der Wand wieder anstellen', col: COL.green },
+    actors: [{ kind: 'p', color: 'yellow', label: 'TW', pos: GK }, { kind: 'p', color: 'green', label: 'P', pos: at([182, 96]) },
+      { kind: 'p', color: 'blue', label: '3', pos: at([198, 28]) }, { kind: 'p', color: 'blue', label: '4', pos: at([200, 52]) },
+      { kind: 'ball', pos: at([198, 37]) }, { kind: 'ball', pos: at([200, 61]) },
+      A[0], B[0], A[1], B[1]]
+  };
+}
 
 /* ================= Übungen ================= */
 
@@ -1343,6 +1398,17 @@ export const DRILLS = [
     vars: [['Leichter', 'Quadrat 8 × 8 m, beliebig viele Kontakte'], ['Schwerer', 'Nur Direktpässe'], ['Spaß', 'Du rufst „Wechsel!“: Alle Gruppen sprinten mit Ball ins nächste Quadrat'], ['Bei 13 Kindern', 'Ein Kind wartet außen am Quadrat und tauscht nach jeder Runde rein']],
     tip: 'Stell dich zur Gruppe mit den wenigsten Pässen und zeig mit der Hand auf die freie Ecke. Nach zwei Runden brauchen sie dich nicht mehr.',
     legend: ['dot']
+  },
+  {
+    id: 'abpraller', cat: 'Torschuss', title: 'Abpraller-Runde', sub: 'Wand, Bank, Schuss', ort: ['Halle'], min: 12, anim: A_abpraller,
+    goal: 'Ein Rundlauf mit allem: Pässe an die Wand, Abpraller von der Bank direkt aufs Tor, dann Dribbling und Pass.',
+    org: [['Feld', 'eine Hallenhälfte mit Handballtor'], ['Kinder', 'je Tor 6: Torwart, Passspieler im 2. Tor, 4 Kinder mit eigenem Ball'], ['Material', '8 Hütchen, 2 Langbänke, 1 Ball pro Kind']],
+    steps: ['Start an den Hütchen an der Wand: Den Ball durch eine Lücke an die Wand spielen. Der Abpraller rollt durch die nächste Lücke zurück, so geht es die Reihe entlang.', 'Zur Mitte dribbeln, den Ball gegen die umgedrehte Bank passen und den Abpraller direkt aufs Tor schießen.', 'Eigenen Ball holen, hinten um die zweite Bank herum und im Slalom durch die unteren Hütchen dribbeln.', 'Am Ende zum Passspieler im 2. Tor passen. Er spielt den Ball zurück, du dribbelst zur Wand und stellst dich wieder an.', 'Der Nächste startet, sobald der Vordermann an der Bank ist. Torwart und Passspieler wechseln alle 2 Minuten.'],
+    rounds: [['R1', 'locker einspielen'], ['R2', 'schwacher Fuß'], ['R3', 'nur Direktschuss zählt'], ['R4', 'Treffer zählen']],
+    coaching: ['Flach und fest an die Wand spielen, dann kommt der Ball sauber durch die Lücke zurück.', 'Vor dem Pass an die Bank schon zum Tor schauen: Wo steht der Torwart?', 'Den Abpraller direkt nehmen, ohne ihn zu stoppen. Standbein neben den Ball.'],
+    vars: [['Leichter', 'Abpraller von der Bank erst stoppen, dann schießen'], ['Wettkampf', 'Beide Tore gegeneinander: Welche Gruppe trifft in 3 Minuten öfter?'], ['Schwerer', 'Wand-Slalom nur mit dem schwachen Fuß']],
+    tip: 'Stell die Bank vorher so schräg, dass der Abpraller gut in den Lauf kommt. Am besten einmal selbst ausprobieren, bevor die Kinder starten.',
+    legend: ['dot', 'pass', 'drib', 'shot']
   },
   {
     id: 'bande', cat: 'Torschuss', title: 'Banden-Slalom', sub: 'mit Abschluss', ort: ['Halle'], min: 8, anim: A_bande,
