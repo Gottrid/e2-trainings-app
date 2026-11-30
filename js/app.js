@@ -66,6 +66,20 @@ function addDrill(s, id) {
   editPlan(s, p => { const k = p.findIndex(x => x.d === 'liga'); p.splice(k < 0 ? p.length : k, 0, { d: id, min: d.min }); });
 }
 function removeDrill(s, id) { editPlan(s, p => { const k = p.findIndex(x => x.d === id); if (k >= 0) p.splice(k, 1); }); }
+/** Station an Position i aus dem Ablauf nehmen, mit „Rückgängig“ */
+function removeAt(s, i, after) {
+  const prevPlan = S.plans[s.id] ? JSON.parse(JSON.stringify(S.plans[s.id])) : null;
+  const prevRate = S.rate[s.id] ? Object.assign({}, S.rate[s.id]) : null;
+  const title = (items(s)[i] || {}).title || 'Übung';
+  editPlan(s, p => p.splice(i, 1));
+  if (prevRate) { const r = {}; Object.keys(prevRate).forEach(k => { const n = +k; if (n < i) r[n] = prevRate[k]; else if (n > i) r[n - 1] = prevRate[k]; }); S.rate[s.id] = r; save(); }
+  after();
+  toastUndo(title + ' entfernt', () => {
+    if (prevPlan) S.plans[s.id] = prevPlan; else delete S.plans[s.id];
+    if (prevRate) S.rate[s.id] = prevRate;
+    if (TM.s === s) TM.s = null; save(); after();
+  });
+}
 function toggleDrill(s, id) {
   const on = inPlan(s, id);
   if (on) removeDrill(s, id); else addDrill(s, id);
@@ -87,7 +101,12 @@ function items(s) {
 }
 const total = s => planOf(s).reduce((a, p) => a + (p.pause || p.min || drillById(p.d).min), 0);
 let toastT = null;
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('act'); t.onclick = null; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
+function toastUndo(msg, undo) {
+  const t = $('toast'); t.innerHTML = esc(msg) + ' <button type="button">Rückgängig</button>'; t.classList.add('show', 'act');
+  t.onclick = e => { if (!e.target.closest('button')) return; t.onclick = null; t.classList.remove('show', 'act'); undo(); };
+  clearTimeout(toastT); toastT = setTimeout(() => { t.classList.remove('show', 'act'); t.onclick = null; }, 5000);
+}
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch (e) {
     const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
@@ -159,7 +178,7 @@ function viewHome() {
     <div class="list">${sorted().map(x => sessionRow(x)).join('')}</div>
     <div class="sec-title"><h2>Übungsbibliothek</h2><a href="#uebungen">Alle ${DRILLS.length} ansehen</a></div>
     <div class="catgrid">${Object.keys(CATS).filter(c => counts[c]).map(c => `<a class="catcard" href="#uebungen" data-cat="${esc(c)}" style="--c:${CATS[c]}"><span>${esc(c)}</span><b>${counts[c]}</b></a>`).join('')}</div>
-    <footer class="foot"><span>E2 Training · Version 1.4.2</span><span>Jede Woche eine neue Einheit</span></footer>`;
+    <footer class="foot"><span>E2 Training · Version 1.4.3</span><span>Jede Woche eine neue Einheit</span></footer>`;
   mountDiagram(view.querySelector('.next-art svg'), cover.anim);
   $('homeStart').addEventListener('click', () => tmOpen(s.id));
   view.querySelectorAll('.catcard').forEach(a => a.addEventListener('click', () => { libFilter = a.dataset.cat; }));
@@ -215,9 +234,11 @@ function viewSession(id) {
       st.insertAdjacentHTML('beforeend', `<section class="pause-band" id="st-${it.idx}">${I.drop}<div><h2>Trinkpause · ${it.min} Min</h2><p>${it.notes.slice(1).map(esc).join(' ')}</p></div><div class="dur"><span>${fmtMin(it.start)}–${fmtMin(it.start + it.min)}</span></div></section>`);
       return;
     }
-    st.insertAdjacentHTML('beforeend', drillCard(it, { no: it.no, time: [it.start, it.start + it.min], id: 'st-' + it.idx, rate: s.id }));
+    st.insertAdjacentHTML('beforeend', drillCard(it, { no: it.no, time: [it.start, it.start + it.min], id: 'st-' + it.idx, rate: s.id, del: !it.liga }));
     const card = $('st-' + it.idx);
     wireCard(card, it);
+    const xb = card.querySelector('.xdel');
+    if (xb) xb.addEventListener('click', () => removeAt(s, it.idx, () => refreshSession(s.id)));
     if (it.liga) mountKotc(card.querySelector('.liga-mount'), s);
     const r = card.querySelector('.rate');
     r.addEventListener('click', e => {
@@ -295,6 +316,7 @@ function renderPlanEdit(s) {
   box.querySelector('.pe-list').addEventListener('click', e => {
     const b = e.target.closest('button[data-a]'); if (!b) return;
     const i = +b.closest('li').dataset.i, a = b.dataset.a;
+    if (a === 'del') { removeAt(s, i, () => refreshSession(s.id)); return; }
     editPlan(s, p => {
       const x = p[i];
       if (a === 'minus' || a === 'plus') { const k = x.pause ? 'pause' : 'min'; const cur = x[k] || drillById(x.d).min; x[k] = Math.max(1, Math.min(60, cur + (a === 'plus' ? 1 : -1))); }
@@ -313,7 +335,7 @@ function drillCard(it, o) {
   const r = o.rate ? ((S.rate[o.rate] || {})[it.idx] || null) : null;
   return `<article class="drill" id="${o.id}" style="--c:${it.c}">
     <div class="dh">${o.no ? `<div class="no">${o.no}</div>` : '<div></div>'}<div><div class="cat">${esc(it.cat)}${it.sub ? ' · ' + esc(it.sub) : ''}</div><h2>${esc(it.title)}</h2><p class="goal">${esc(it.goal)}</p></div>
-      <div class="dur"><b>${it.min}'</b>${o.time ? `<span>${fmtMin(o.time[0])}–${fmtMin(o.time[1])}</span>` : `<span>${esc(it.ort.join(' · '))}</span>`}</div></div>
+      <div class="dur">${o.del ? `<button type="button" class="xdel" aria-label="${esc(it.title)} aus dem Training entfernen" title="Aus dem Training entfernen">${I.x}</button>` : ''}<b>${it.min}'</b>${o.time ? `<span>${fmtMin(o.time[0])}–${fmtMin(o.time[1])}</span>` : `<span>${esc(it.ort.join(' · '))}</span>`}</div></div>
     <div class="stage"><svg role="img" aria-label="Animierte Grafik: ${esc(it.title)}"></svg></div>
     <div class="legend">${it.legend.map(k => LEG[k]).join('')}<div class="ctrl"><button type="button" class="b-restart" aria-label="Animation neu starten">${I.restart}</button><button type="button" class="b-speed" aria-label="Geschwindigkeit umschalten">1×</button><button type="button" class="b-play" aria-label="Animation pausieren">${I.pause}</button></div></div>
     <div class="db">

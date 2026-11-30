@@ -390,3 +390,8 @@ tr.p1 td{background:rgba(255,200,61,.06)}
 .pick-bar small{display:block;color:var(--accent);font-family:var(--display);letter-spacing:.12em;text-transform:uppercase;font-weight:700;font-size:13px}
 .pick-bar b{font-size:17px}
 .pick-bar .go svg{width:20px;height:20px}
+.xdel{display:inline-grid;place-items:center;width:38px;height:38px;margin:-6px -6px 8px auto;border-radius:12px;border:1px solid rgba(236,68,82,.45);background:rgba(236,68,82,.08);color:var(--red)}
+.xdel svg{width:18px;height:18px}
+.dur .xdel{display:grid}
+.toast.act{pointer-events:auto;display:flex;align-items:center;gap:12px;white-space:nowrap}
+.toast button{border:0;background:var(--ink);color:var(--yellow);font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:.05em;border-radius:999px;padding:6px 12px;font-size:14px}
