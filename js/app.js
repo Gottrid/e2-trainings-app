@@ -159,7 +159,7 @@ function viewHome() {
     <div class="list">${sorted().map(x => sessionRow(x)).join('')}</div>
     <div class="sec-title"><h2>Übungsbibliothek</h2><a href="#uebungen">Alle ${DRILLS.length} ansehen</a></div>
     <div class="catgrid">${Object.keys(CATS).filter(c => counts[c]).map(c => `<a class="catcard" href="#uebungen" data-cat="${esc(c)}" style="--c:${CATS[c]}"><span>${esc(c)}</span><b>${counts[c]}</b></a>`).join('')}</div>
-    <footer class="foot"><span>E2 Training · Version 1.4.1</span><span>Jede Woche eine neue Einheit</span></footer>`;
+    <footer class="foot"><span>E2 Training · Version 1.4.2</span><span>Jede Woche eine neue Einheit</span></footer>`;
   mountDiagram(view.querySelector('.next-art svg'), cover.anim);
   $('homeStart').addEventListener('click', () => tmOpen(s.id));
   view.querySelectorAll('.catcard').forEach(a => a.addEventListener('click', () => { libFilter = a.dataset.cat; }));
@@ -415,7 +415,8 @@ function mountKotc(mount, s) {
       <div class="results"><button type="button" data-act="res" data-r="a" class="${sug === 'a' ? 'sug' : ''}">Rot gewinnt</button><button type="button" data-act="res" data-r="d" class="${sug === 'd' ? 'sug' : ''}">Unentschieden</button><button type="button" data-act="res" data-r="b" class="${sug === 'b' ? 'sug' : ''}">Blau gewinnt</button></div>
       ${day.games.length ? `<div><h4 class="h4">Spiele</h4><ol class="glog">${day.games.map((g, i) => gameRow(g, i, i === day.games.length - 1)).reverse().join('')}</ol></div>` : ''}
       <div><h4 class="h4">Tageswertung</h4>${rankTable(ranking, {})}<p class="hint" style="margin-top:8px">Sp zeigt, wie oft jedes Kind gespielt hat. Die App wählt immer die Kinder mit den wenigsten Spielen.</p></div>
-      <div class="row">${day.games.length ? '<button type="button" class="smallbtn" data-act="sync">In GitHub sichern</button>' : ''}<a class="smallbtn alt" href="#rangliste" style="text-decoration:none">Zur Rangliste</a></div>`;
+      <div class="row">${day.games.length ? '<button type="button" class="smallbtn" data-act="sync">In GitHub sichern</button>' : ''}<a class="smallbtn alt" href="#rangliste" style="text-decoration:none">Zur Rangliste</a></div>
+      ${day.games.length || day.cur.goals.length ? '<div class="row" style="margin-top:6px"><button type="button" class="smallbtn alt" data-act="clearDay" style="color:var(--red);border-color:rgba(236,68,82,.45)">Alle Spiele dieses Trainings löschen</button></div>' : ''}`;
     GT.out = div.querySelector('.gtOut'); GT.go = div.querySelector('.gtGo');
     if (!GT.run && GT.len !== day.len) { GT.len = day.len; GT.rem = day.len; }
     gtPaint();
@@ -450,6 +451,11 @@ function mountKotc(mount, s) {
       newGame(); toast('Spiel ' + day.games.length + ' gespeichert, neue Teams');
     } else if (act === 'undoGame') { const g = day.games.pop(); day.next = { teams: g.teams, bench: g.bench || [] }; day.cur = { goals: g.goals || [] }; save(); toast('Spiel zurückgenommen'); }
     else if (act === 'sync') { syncToGitHub(s.id); return; }
+    else if (act === 'clearDay') {
+      if (!confirm('Alle ' + day.games.length + ' Spiele vom ' + fmtDate(s.date, { day: 'numeric', month: 'numeric' }) + ' löschen? Sie verschwinden auch aus der Rangliste.')) return;
+      day.games = []; day.cur = { goals: [] }; day.next = null; pend = null; swap = false;
+      GT.run = false; clearInterval(GT.iv); GT.rem = GT.len; save(); toast('Spiele gelöscht');
+    }
     render();
   });
   render();
