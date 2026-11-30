@@ -1324,6 +1324,52 @@ function A_klatschwechsel() {
   };
 }
 
+function A_ballschule() {
+  const T = 2.5, loop = 6 * T;
+  // Pendel zu dritt: Durchgang k läuft nach rechts (k gerade) oder links, Technik wechselt alle 2 Durchgänge
+  const lane = (y, col, base) => {
+    const F = { L: [46, y], R: [154, y] }, BALL = { L: [70, y], R: [130, y] };
+    const dirOf = k => (k % 2 === 0 ? 1 : -1), tau = k => Math.floor(k / 2);
+    const off = (k) => { const d = dirOf(k), m = tau(k); return m === 0 ? [0, 8] : m === 1 ? [d * 7, 0] : [-d * 7, 0]; };
+    const from = k => (dirOf(k) > 0 ? 'L' : 'R'), to = k => (dirOf(k) > 0 ? 'R' : 'L');
+    const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
+    const bodyStart = k => add(BALL[from(k)], off(k)), bodyEnd = k => add(BALL[to(k)], off(k));
+    const players = [0, 1, 2].map(p => {
+      const ks = [0, 1, 2, 3, 4, 5].filter(k => k % 3 === p);
+      const last = ks[ks.length - 1];
+      const init = last === 5 ? bodyEnd(5) : F[from(ks[0])];
+      const pts = [[0, init[0], init[1]]];
+      const exit = (k, ts) => { const e = bodyEnd(k), f = F[to(k)]; pts.push([ts, e[0], e[1]], [ts + .25, e[0] - (f[0] - e[0]) * .1, y + 25], [ts + .7, f[0], y + 25], [ts + 1.0, f[0], f[1]]); };
+      if (last === 5) exit(5, 0);
+      ks.forEach(k => {
+        const ts = k * T, f = F[from(k)], b = bodyStart(k), e = bodyEnd(k);
+        pts.push([ts + .15, f[0], f[1]]);
+        if (tau(k) === 1) pts.push([ts + .4, BALL[from(k)][0], y - 13]);
+        pts.push([ts + .6, b[0], b[1]], [ts + 2.2, e[0], e[1]]);
+        if (k < 5) exit(k, (k + 1) * T);
+      });
+      const fin = pts[0]; pts.push([loop, fin[1], fin[2]]);
+      return kf(pts);
+    });
+    const ball = t => {
+      const k = Math.min(5, Math.floor(t / T)), u = t - k * T, P = players[k % 3];
+      if (u < .6) return BALL[from(k)];
+      if (u > 2.2) return BALL[to(k)];
+      const b = P(t), o = off(k), z = tau(k) === 2 ? 3 * Math.sin(Math.PI * 8 * (u - .6) / 1.6) : 0;
+      return [b[0] - o[0], b[1] - o[1] + z];
+    };
+    return { players: players.map((fn, i) => ({ kind: 'p', color: col, label: String(base + i), pos: fn })), ball: { kind: 'ball', pos: ball } };
+  };
+  const l1 = lane(48, 'blue', 1), l2 = lane(116, 'red', 4);
+  const H = [{ txt: 'Sohle rollt den Ball seitlich', score: '„BALLROLLE!“', col: COL.violet }, { txt: 'Rückwärts, Sohle zieht', score: '„BALL ZIEHEN!“', col: COL.yellow }, { txt: 'Zwischen den Füßen, ganz eng', score: '„ZWISCHEN!“', col: COL.green }];
+  return {
+    loop, vb: '0 -16 200 182',
+    statics: g => { [48, 116].forEach(y => { cone(g, 60, y); cone(g, 140, y); }); txt(g, 100, 156, '8 m · 4 Bahnen à 3 Kinder · Trainer ruft die Technik', 5.5); },
+    hud: t => H[Math.min(2, Math.floor(t / (2 * T)))],
+    actors: [{ kind: 'coach', label: 'T', pos: at([100, 82]) }, ...l1.players, ...l2.players, l1.ball, l2.ball]
+  };
+}
+
 /* ================= Übungen ================= */
 
 export const DRILLS = [
@@ -1558,6 +1604,17 @@ export const DRILLS = [
     vars: [['Leichter', 'Bank weglassen, Ball um ein Hütchen'], ['Schwerer', 'Auf der Bank balancieren, Ball läuft unten mit'], ['Wettkampf', 'Welches Team schafft in 2 Minuten mehr Runden?']],
     tip: 'Stell dich an die Bank und hilf beim Drübersteigen. Sicherheit geht vor Tempo, gerade beim Springen.',
     legend: ['dot', 'pass']
+  },
+  {
+    id: 'ballschule', cat: 'Technik', title: 'Ballschule auf Zuruf', sub: 'Pendeln mit Sohle und Innenseite', ort: ['Halle', 'Platz'], min: 10, anim: A_ballschule,
+    goal: 'Viele Ballkontakte mit Sohle und Innenseite: Du rufst die Technik, jedes Kind bringt den Ball damit zum anderen Hütchen.',
+    org: [['Feld', '4 Bahnen, Hütchen 8 m auseinander'], ['Kinder', '4 Gruppen à 3: zwei an einem Hütchen, eins gegenüber'], ['Material', '8 Hütchen, 4 Bälle']],
+    steps: ['An jeder Bahn stehen zwei Kinder an einem Hütchen und eins am Hütchen gegenüber. Ein Ball pro Bahn.', 'Du rufst eine Technik, zum Beispiel „Ballrolle!“. Das erste Kind bringt den Ball mit dieser Technik zum anderen Hütchen.', 'Dort übernimmt das wartende Kind den Ball und macht dieselbe Technik zurück. Wer angekommen ist, stellt sich an diesem Hütchen an.', 'Nach ein paar Durchgängen rufst du die nächste Technik.'],
+    rounds: [['Ballrolle', 'Sohle rollt den Ball seitlich'], ['Ball ziehen', 'rückwärts, Sohle zieht'], ['Zwischen den Füßen', 'Innenseite links, rechts'], ['Profi', 'neue Technik mitten auf der Bahn']],
+    coaching: ['Kleine Kontakte: Der Ball bleibt immer ganz nah am Fuß.', 'Auf den Fußballen bleiben, leicht in den Knien.', 'Beide Füße benutzen, bei der Ballrolle auch mal die Seite wechseln.'],
+    vars: [['Leichter', 'Bahn nur 5 m lang'], ['Wettkampf', 'Welche Bahn schafft zuerst 6 Durchgänge ohne Ballverlust?'], ['Schwerer', 'Du rufst mitten auf der Bahn eine neue Technik']],
+    tip: 'Mach jede Technik einmal langsam vor und lass die Kinder sie im Stand probieren, bevor es auf die Bahn geht.',
+    legend: ['dot']
   },
   {
     id: 'sohlenschule', cat: 'Technik', title: 'Sohlen-Schule', ort: ['Halle', 'Platz'], min: 10, anim: A_sohlenschule,
