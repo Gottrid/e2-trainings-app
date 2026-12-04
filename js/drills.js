@@ -1370,6 +1370,84 @@ function A_ballschule() {
   };
 }
 
+function A_luftpost() {
+  const loop = 5;
+  // Paar: Werfer W wirft von unten, Annehmer A zähmt den Ball, passt flach zurück. dir = Wurfrichtung
+  const pair = (x0, y0, dir, col, off) => {
+    const X = d => x0 + dir * d;
+    const w = t => ((t - off) % loop + loop) % loop;
+    const A = kf([[0, X(52), y0], [.6, X(52), y0], [1.2, X(47), y0], [2.4, X(47), y0], [3.2, X(52), y0], [loop, X(52), y0]]);
+    const fly = t => { const u = Math.max(0, Math.min(1, (t - .5) / .8)); return [lerp(X(6), X(40), u), y0 - 16 * Math.sin(Math.PI * u)]; };
+    const B = seq([[.5, at([X(6), y0])], [1.3, fly], [1.6, kf([[1.3, X(40), y0], [1.45, X(41.5), y0 + 1.2], [1.6, X(40), y0]])],
+      [2.4, at([X(40), y0])], [3.0, mv([X(40), y0], [X(7), y0 + 1], 2.4, 3.0)], [3.4, at([X(7), y0 + 1])], [3.9, mv([X(7), y0 + 1], [X(6), y0], 3.4, 3.9)], [99, at([X(6), y0])]]);
+    return {
+      actors: [{ kind: 'p', color: col, label: 'W', pos: at([x0, y0]) }, { kind: 'p', color: col, label: 'A', pos: t => A(w(t)) }],
+      ball: { kind: 'ball', pos: t => B(w(t)) },
+      draw: g => {
+        let d = '';
+        for (let i = 0; i <= 30; i++) { const p = fly(.5 + .8 * i / 30); d += (i ? ' L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1); }
+        el('path', { d, fill: 'none', stroke: '#fff', 'stroke-width': 1, 'stroke-dasharray': '2.5 2', opacity: .8, 'marker-end': 'url(#ahW)' }, g);
+        arrow(g, 'pass', [[X(38), y0 + 9], [X(9), y0 + 9]]);
+      }
+    };
+  };
+  const P = [pair(118, 64, 1, 'red', 0), pair(288, 64, -1, 'blue', .4), pair(118, 148, 1, 'blue', .8), pair(288, 148, -1, 'red', 1.2)];
+  return {
+    loop, vb: '96 -14 208 216', hall: true,
+    statics: g => { P.forEach(p => p.draw(g)); txt(g, 143, 88, 'ca. 5 m', 5.5); txt(g, 206, 192, 'Paare in der ganzen Halle', 5.5, 'start'); },
+    hud: t => t < 1.3 ? { txt: 'Wurf von unten, Bauchhöhe', col: COL.yellow } : t < 1.7 ? { txt: 'Annahme mit dem Oberschenkel', col: COL.violet }
+      : t < 2.4 ? { txt: 'Ball liegt ruhig: Punkt!', col: COL.green, big: t > 1.75 && t < 2.35 ? '+1' : '' } : t < 3.1 ? { txt: 'Flach zurückpassen', col: COL.blue } : { txt: 'Sohle drauf, aufnehmen, nächster Wurf', col: '#fff' },
+    actors: [{ kind: 'coach', label: 'T', pos: at([200, 106]) }, ...P.flatMap(p => p.actors), ...P.map(p => p.ball)]
+  };
+}
+
+function A_druckannahme() {
+  const C = 5, loop = 2 * C;
+  const RQ0 = [120, 36], RQ1 = [120, 17], BQ0 = [182, 150], BQ1 = [182, 174];
+  // Rot: entgegenkommen, erster Kontakt Richtung Tor, Abschluss, zurück ans Ende der Reihe
+  const RA = kf([[0, ...RQ0], [.4, ...RQ0], [1.1, 114, 50], [1.5, 100, 63], [2.4, 70, 88], [2.8, 67, 90], [3.6, 78, 42], [4.3, 100, 20], [4.8, ...RQ1], [C, ...RQ1]]);
+  const RI = kf([[C, ...RQ1], [C + 1.0, ...RQ1], [C + 1.8, ...RQ0], [loop, ...RQ0]]);
+  const R = w => (w < C ? RA(w) : RI(w));
+  // Blau: passt, jagt hinterher, bekommt den Ball vom Torwart, zurück ans Ende der Reihe
+  const BA = kf([[0, ...BQ0], [.5, ...BQ0], [1.1, 152, 122], [1.7, 114, 104], [2.4, 86, 104], [2.8, 84, 106], [3.7, 100, 138], [4.3, 132, 168], [4.8, 166, 182], [C, ...BQ1]]);
+  const BI = kf([[C, ...BQ1], [C + 1.0, ...BQ1], [C + 1.8, ...BQ0], [loop, ...BQ0]]);
+  const D = w => (w < C ? BA(w) : BI(w));
+  const rB = ballOf(RA, 5.5), dB = ballOf(BA, 5.5), OFF = [-5, -4];
+  const GOAL = [-1, 108], NET = [-5, 108.5], GKH = [12, 96];
+  const ballA = seq([
+    [.4, at([BQ0[0] + OFF[0], BQ0[1] + OFF[1]])], [1.1, mv([BQ0[0] + OFF[0], BQ0[1] + OFF[1]], rB(1.1), .4, 1.1, 'lin')],
+    [2.4, rB], [2.65, mv(rB(2.4), GOAL, 2.4, 2.65, 'lin')], [2.8, mv(GOAL, NET, 2.65, 2.8)], [3.0, at(NET)],
+    [3.15, mv(NET, GKH, 3.0, 3.15)], [3.7, mv(GKH, dB(3.7), 3.15, 3.7)], [4.9, dB], [C, mv(dB(4.9), [BQ1[0] + OFF[0], BQ1[1] + OFF[1]], 4.9, C)]
+  ]);
+  const ballI = t => { const p = BI(t); return [p[0] + OFF[0], p[1] + OFF[1]]; };
+  const ball = w => (w < C ? ballA(w) : ballI(w));
+  const GK = kf([[0, 8, 100], [2.4, 8, 100], [2.65, 10, 90], [3.0, 10, 90], [3.15, 10, 96], [3.6, 8, 100], [C, 8, 100]]);
+  const run = (fn, off) => t => fn(((t + off) % loop + loop) % loop);
+  const c = t => t % C;
+  return {
+    loop, vb: '-14 -32 228 240', hall: true,
+    statics: g => {
+      el('rect', { x: -14, y: -11, width: 228, height: 7, fill: '#3a3f4b' }, g); txt(g, 210, -5.6, 'HALLENWAND', 4.6, 'end', 'rgba(255,255,255,.85)');
+      cone(g, 132, 44); cone(g, 194, 160);
+      gate(g, 196, 70, 'v', 9); gate(g, 196, 120, 'v', 9); txt(g, 190, 98, 'KONTERTORE', 4.6, 'end');
+      arrow(g, 'pass', [[172, 142], [119, 58]]); arrow(g, 'run', [[172, 138], [150, 120], [96, 98]]);
+      arrow(g, 'drib', [[108, 60], [96, 70], [76, 84]]); arrow(g, 'shot', [[64, 92], [3, 107]]);
+      txt(g, 140, 30, 'ROT', 5.5, 'start'); txt(g, 197, 193, 'BLAU', 5.5, 'end');
+      txt(g, -8, 205, 'Andere Hallenhälfte spiegelverkehrt', 6, 'start');
+    },
+    hud: t => {
+      const u = c(t);
+      return u < 1.1 ? { txt: 'Blau passt, Rot kommt entgegen', col: COL.blue } : u < 1.6 ? { txt: 'Erster Kontakt weg vom Gegner', col: COL.red }
+        : u < 2.45 ? { txt: 'Blau jagt hinterher', col: COL.blue } : u < 3.1 ? { txt: 'Abschluss!', col: COL.orange, big: u > 2.65 ? 'TOR!' : '' }
+          : { txt: 'Torwart rollt zu Blau, nächstes Paar', col: COL.green };
+    },
+    actors: [{ kind: 'p', color: 'yellow', label: 'TW', pos: t => GK(c(t)) },
+      { kind: 'p', color: 'red', label: '1', pos: run(R, 0) }, { kind: 'p', color: 'red', label: '2', pos: run(R, C) },
+      { kind: 'p', color: 'blue', label: '1', pos: run(D, 0) }, { kind: 'p', color: 'blue', label: '2', pos: run(D, C) },
+      { kind: 'ball', pos: run(ball, 0) }, { kind: 'ball', pos: run(ball, C) }]
+  };
+}
+
 /* ================= Übungen ================= */
 
 export const DRILLS = [
@@ -1825,6 +1903,28 @@ export const DRILLS = [
     vars: [['Leichter', 'Zone 4 m tief'], ['Schwerer', 'Punkt nur nach Direktannahme'], ['Spaß', 'Annahme mit dem Oberschenkel oder der Brust zählt doppelt']],
     tip: 'Erkläre die Regel mit einem Beispiel: Du zeigst den Laufweg, ein Kind spielt den Pass. Danach verstehen alle sofort, warum Timing wichtig ist.',
     legend: ['dot', 'pass', 'run']
+  },
+  {
+    id: 'luftpost', cat: 'Aufwärmen', title: 'Luftpost', sub: 'Hohe Bälle zähmen', ort: ['Halle', 'Platz'], min: 10, anim: A_luftpost,
+    goal: 'Der Ball kommt aus der Luft und liegt nach zwei Kontakten wieder ruhig am Fuß. Jedes Kind hat in 10 Minuten über 50 Ballkontakte.',
+    org: [['Feld', 'ganze Halle, Paare ca. 5 m auseinander'], ['Kinder', 'Paare, halb Rot, halb Blau'], ['Material', '1 Ball pro Paar, keine Hütchen nötig']],
+    steps: ['Die Paare verteilen sich in der Halle und stehen sich in etwa 5 m Abstand gegenüber. Der Werfer hat den Ball in der Hand.', 'Er wirft den Ball von unten zum Partner, ungefähr auf Bauchhöhe.', 'Der Annehmer nimmt den Ball mit dem Körperteil an, das du ansagst, und passt flach zurück.', 'Liegt der Ball nach höchstens zwei Kontakten ruhig vor dem Fuß, gibt es einen Punkt. Nach 6 Würfen wird getauscht.', 'Letzte Runde: Alle roten Paare gegen alle blauen. Welches Team sammelt in 60 Sekunden mehr Punkte?'],
+    rounds: [['R1', 'Innenseite nach Aufprall'], ['R2', 'Innenseite aus der Luft'], ['R3', 'Oberschenkel'], ['R4', 'Spann'], ['R5', 'Rot gegen Blau']],
+    coaching: ['Früh unter den Ball laufen und die Flugbahn beobachten.', 'Weich annehmen: Fuß oder Bein beim Kontakt etwas zurücknehmen, wie ein Kissen.', 'Nach der Annahme sofort Kopf hoch und flach zurückspielen.'],
+    vars: [['Leichter', 'Der Ball darf einmal aufspringen'], ['Schwerer', 'Der Werfer zeigt beim Wurf eine Seite an, die Annahme geht direkt dorthin'], ['Spaß', 'Wer den Ball mit der Brust annimmt, bekommt 2 Punkte']],
+    tip: 'Gute Würfe sind die halbe Miete. Zeig den Wurf einmal vor und lobe auch den Werfer, wenn er genau wirft.',
+    legend: ['dot', 'pass']
+  },
+  {
+    id: 'druckannahme', cat: '1 gegen 1', title: 'Annahme unter Druck', sub: 'Der Passgeber wird Verteidiger', ort: ['Halle', 'Platz'], min: 15, anim: A_druckannahme,
+    goal: 'Den Pass so annehmen, dass der Gegner hinter dir bleibt: erster Kontakt weg vom Verteidiger, dann schnell aufs Tor.',
+    org: [['Feld', 'je Hallenhälfte ein Tor, 2 Kontertore an der Mittellinie'], ['Kinder', 'je Tor 6: 3 Rot nehmen an, 2 Blau passen, 1 Blau im Tor'], ['Material', 'Handballtore, 12 Hütchen, Bälle bei Blau']],
+    steps: ['Rot wartet am Hütchen nahe der Seitenwand. Blau steht mit den Bällen am Hütchen an der Mittellinie.', 'Blau passt flach zu Rot und sprintet sofort hinterher. Jetzt ist Blau Verteidiger.', 'Rot kommt dem Ball entgegen, nimmt ihn mit dem ersten Kontakt Richtung Tor mit und schließt ab. Ein Tor ist ein Punkt für Rot.', 'Erobert Blau den Ball, kontert Blau durch eins der zwei Kontertore an der Mittellinie. Das ist ein Punkt für Blau.', 'Danach stellen sich beide wieder hinten an, der Torwart rollt den Ball zu Blau. Nach 3 Minuten tauschen Rot und Blau die Aufgaben, der Torwart wechselt jede Runde.'],
+    rounds: [['R1', 'Blau startet erst bei der Annahme'], ['R2', 'Blau startet mit dem Pass'], ['R3', 'höchstens 3 Kontakte bis zum Schuss'], ['R4', 'Finale: Tor zählt doppelt']],
+    coaching: ['Vor dem Pass über die Schulter schauen: Wo kommt der Verteidiger her?', 'Offen stehen und mit dem Fuß annehmen, der weiter weg vom Verteidiger ist.', 'Der erste Kontakt geht nach vorn in den freien Raum, nicht unter den Körper.'],
+    vars: [['Leichter', 'Blau startet 2 m weiter hinten'], ['Schwerer', 'Blau ruft beim Pass „Links!“ oder „Rechts!“, die Annahme muss auf diese Seite'], ['Bei 9 Kindern', 'Ein Tor mit 5, eins mit 4 Kindern: dort 2 Rot, 1 Blau passt, 1 Blau im Tor']],
+    tip: 'Halte nach einem verlorenen Ball kurz an und frag: „Wohin hat dein erster Kontakt gezeigt?“ Die meisten merken sofort, dass sie zum Gegner hin angenommen haben.',
+    legend: ['dot', 'pass', 'run', 'drib', 'shot']
   }
 ];
 

@@ -3,6 +3,36 @@
 
 export const SESSIONS = [
   {
+    id: '2026-12-07',
+    date: '2026-12-07',
+    title: 'Klebefüße',
+    h1: ['Klebe', 'füße'],
+    cover: 'druckannahme',
+    theme: 'Ballannahme und erster Kontakt',
+    ort: 'Halle',
+    kinder: 12,
+    intro: 'Letzte Woche haben wir gelernt, wie der Ball zum freien Mann kommt. Jetzt geht es darum, was der freie Mann damit macht: Von der Luftpost über Klatsch oder Wechsel bis zur Annahme unter Druck zeigt der erste Kontakt immer schon dorthin, wo es weitergeht.',
+    ansage: '„Heute bekommt jeder Klebefüße: Der Ball kommt, und mit dem ersten Kontakt bist du schon unterwegs!“',
+    plan: [
+      { d: 'luftpost', min: 10 },
+      { d: 'klatschwechsel', min: 10 },
+      { d: 'bandenpass', min: 10 },
+      { pause: 3, notes: ['Trinken und durchatmen.', 'Umbau: Von den Hütchen werden 16 zu den Endzonen, je Hallenhälfte 2 Zonen mit 4 Hütchen.', 'Einteilen: je Hallenhälfte 3 Rot gegen 3 Blau, Leibchen verteilen.', 'Danach für die Annahme unter Druck: je Hälfte 2 Endzonen-Hütchen als Start, 4 als Kontertore an der Mittellinie, die übrigen 4 an die Seite.'] },
+      { d: 'endzone', min: 12 },
+      { d: 'druckannahme', min: 15 },
+      { d: 'liga', min: 30, regel: 'Tor nach Annahme und Schuss mit genau zwei Kontakten = 2 Punkte. Du rufst „Doppelt!“.' }
+    ],
+    material: [
+      ['14', 'Bälle (12 + 2 Reserve)'],
+      ['16', 'Hütchen (12 für Klatsch oder Wechsel, 6 davon für den Banden-Doppelpass, dann 16 für die Endzonen, dann 12 für die Annahme unter Druck)'],
+      ['2', 'Langbänke (als Bande, falls die Wand nicht glatt ist)'],
+      ['12', 'Leibchen: 6 Rot, 6 Blau'],
+      ['2', 'Handballtore (in der Halle)'],
+      ['1', 'Pfeife'],
+      ['12', 'Trinkflaschen, Kinder bringen eigene mit']
+    ]
+  },
+  {
     id: '2026-11-30',
     date: '2026-11-30',
     title: 'Freiläufer',
