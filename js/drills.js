@@ -1448,6 +1448,76 @@ function A_druckannahme() {
   };
 }
 
+function A_turmbau() {
+  const loop = 15, H = 2.8, SX = 120, WX = 186;
+  const team = (y, col, starts, throwAt, hit) => {
+    const T = [250, y], S = [[SX, y - 17], [SX, y], [SX, y + 17]];
+    const LOOSE = [[228, y - 18], [276, y - 16], [270, y + 20]];
+    const lvl = k => [T[0], T[1] - H * (k + 1)];
+    const FALL = [[258, y + 8], [266, y - 8], [244, y + 16], [276, y + 10]];
+    const BACK0 = 11.5, BACK1 = 13;
+    // Kinder: Stapel-Lauf, Kind 0 wirft danach
+    const kids = S.map((s, i) => {
+      const t0 = starts[i], L = LOOSE[i];
+      const pts = [[0, ...s], [t0, ...s], [t0 + 1.0, L[0] - 8, L[1]], [t0 + 1.45, T[0] - 9, T[1]], [t0 + 2.45, ...s]];
+      if (i === 0) {
+        const wy = y - 6;
+        if (hit) pts.push([throwAt - .8, ...s], [throwAt, WX, wy], [throwAt + 1.8, WX, wy], [throwAt + 2.6, 256, y + 14], [throwAt + 4.2, ...s]);
+        else pts.push([throwAt - .8, ...s], [throwAt, WX, wy], [throwAt + .2, WX, wy], [throwAt + 1.4, 292, y - 26], [throwAt + 3.2, ...s]);
+      }
+      pts.push([loop, ...s]);
+      return kf(pts);
+    });
+    // Hütchen: Boden + 3 lose, die auf den Turm kommen
+    const cones = [];
+    const backFrom = p => mv(p, T, BACK0, BACK1, 'ease');
+    cones.push(hit ? seq([[throwAt + .5, at(T)], [throwAt + .8, mv(T, FALL[0], throwAt + .5, throwAt + .8)], [BACK0, at(FALL[0])], [99, mv(FALL[0], T, BACK0, BACK1, 'ease')]]) : at(T));
+    LOOSE.forEach((L, i) => {
+      const t0 = starts[i], top = lvl(i);
+      const parts = [[t0 + 1.0, at(L)], [t0 + 1.45, mv(L, top, t0 + 1.0, t0 + 1.45, 'ease')]];
+      if (hit) parts.push([throwAt + .5, at(top)], [throwAt + .8, mv(top, FALL[i + 1], throwAt + .5, throwAt + .8)], [BACK0, at(FALL[i + 1])], [99, mv(FALL[i + 1], L, BACK0, BACK1, 'ease')]);
+      else parts.push([BACK0, at(top)], [99, mv(top, L, BACK0, BACK1, 'ease')]);
+      cones.push(seq(parts));
+    });
+    // Ball: liegt bei Kind 0, wird getragen, geworfen
+    const K0 = kids[0], hand = t => { const p = K0(t); return [p[0] + 7, p[1]]; }, rest = at([S[0][0] + 7, S[0][1]]);
+    const arc = (a, b, t0, t1, h) => t => { const u = Math.max(0, Math.min(1, (t - t0) / (t1 - t0))); return [lerp(a[0], b[0], u), lerp(a[1], b[1], u) - h * Math.sin(Math.PI * u)]; };
+    const from = [WX + 7, y - 6];
+    const ball = hit
+      ? seq([[throwAt - .8, rest], [throwAt, hand], [throwAt + .5, arc(from, [T[0] - 3, T[1] - 4], throwAt, throwAt + .5, 14)], [throwAt + .9, mv([T[0] - 3, T[1] - 4], [262, y + 14], throwAt + .5, throwAt + .9)],
+        [throwAt + 2.6, at([262, y + 14])], [99, hand]])
+      : seq([[throwAt - .8, rest], [throwAt, hand], [throwAt + .5, arc(from, [258, y - 14], throwAt, throwAt + .5, 14)], [throwAt + 1.0, mv([258, y - 14], [300, y - 26], throwAt + .5, throwAt + 1.0)],
+        [throwAt + 1.4, at([300, y - 26])], [99, hand]]);
+    return {
+      actors: [...kids.map((k, i) => ({ kind: 'p', color: col, label: String(i + 1), pos: k })), ...cones.map(c => ({ kind: 'cone', pos: c })), { kind: 'ball', pos: ball }],
+      done: starts[2] + 1.45
+    };
+  };
+  const R = team(50, 'red', [0, 2.5, 5.0], 8.25, true);
+  const B = team(150, 'blue', [0, 2.3, 4.6], 7.85, false);
+  const HIT = 8.25 + .5;
+  return {
+    loop, vb: '70 -14 270 216',
+    statics: g => {
+      const vline = (x, s) => { el('line', { x1: x, y1: 22, x2: x, y2: 178, stroke: '#fff', 'stroke-width': 1.4, 'stroke-dasharray': s ? '5 4' : '', opacity: .9 }, g); };
+      vline(SX + 10); vline(WX, true);
+      txt(g, SX + 10, 194, 'START', 7); txt(g, WX, 194, 'WURFLINIE', 7);
+      txt(g, 250, 194, 'TURM, 11 m', 7);
+      [50, 150].forEach(y => { arrow(g, 'run', [[SX + 12, y - 2], [240, y - 2]]); el('line', { x1: 80, y1: y + 30, x2: 330, y2: y + 30, stroke: 'rgba(20,33,58,.35)', 'stroke-width': .8 }, g); });
+      el('line', { x1: 80, y1: 100, x2: 330, y2: 100, stroke: 'rgba(20,33,58,.5)', 'stroke-width': .9, 'stroke-dasharray': '4 3' }, g);
+      txt(g, 80, 16, 'ROT', 7, 'start'); txt(g, 80, 116, 'BLAU', 7, 'start');
+    },
+    hud: t => {
+      const sc = t >= HIT ? 'ROT 1 : 0 BLAU' : 'ROT 0 : 0 BLAU';
+      if (t < Math.min(R.done, B.done)) return { txt: 'Einzeln laufen, stapeln', col: COL.green, score: sc };
+      if (t < HIT) return { txt: 'Turm steht: abwechselnd werfen', col: COL.yellow, score: sc };
+      if (t < 11) return { txt: 'Turm fällt: Punkt für Rot!', col: COL.red, score: sc, big: t < 10.3 ? 'TREFFER!' : '' };
+      return { txt: 'Hütchen neu verteilen', col: '#fff', score: sc };
+    },
+    actors: [...R.actors, ...B.actors]
+  };
+}
+
 /* ================= Übungen ================= */
 
 export const DRILLS = [
@@ -1925,6 +1995,17 @@ export const DRILLS = [
     vars: [['Leichter', 'Blau startet 2 m weiter hinten'], ['Schwerer', 'Blau ruft beim Pass „Links!“ oder „Rechts!“, die Annahme muss auf diese Seite'], ['Bei 9 Kindern', 'Ein Tor mit 5, eins mit 4 Kindern: dort 2 Rot, 1 Blau passt, 1 Blau im Tor']],
     tip: 'Halte nach einem verlorenen Ball kurz an und frag: „Wohin hat dein erster Kontakt gezeigt?“ Die meisten merken sofort, dass sie zum Gegner hin angenommen haben.',
     legend: ['dot', 'pass', 'run', 'drib', 'shot']
+  },
+  {
+    id: 'turmbau', cat: 'Aufwärmen', title: 'Turmbau-Staffel', sub: 'Stapeln, dann umwerfen', ort: ['Halle', 'Platz'], min: 10, anim: A_turmbau,
+    goal: 'Sprinten, zusammenhalten und genau zielen: Welches Team baut seinen Turm am schnellsten und wirft ihn als Erstes wieder um?',
+    org: [['Feld', '2 Bahnen, Turm 10 bis 12 m hinter der Startlinie'], ['Kinder', '2 Teams à 6, Rot gegen Blau'], ['Material', '14 Hütchen (7 pro Team), 1 Ball pro Team']],
+    steps: ['Beide Teams stehen hinter der Startlinie. 10 bis 12 m entfernt steht für jedes Team ein Hütchen als Turmboden. Die anderen 6 Hütchen liegen verteilt drumherum.', 'Auf Pfiff läuft das erste Kind los, holt ein Hütchen und setzt es oben auf den Turm. Zurücklaufen, abklatschen, dann startet das nächste Kind.', 'Fällt der Turm beim Stapeln um, baut das Kind ihn wieder auf, bevor es zurückläuft.', 'Steht das letzte Hütchen auf dem Turm, wird geworfen: Die Kinder laufen abwechselnd mit dem Ball bis zur Wurflinie, etwa 5 m vor dem Turm, und werfen auf den Turm. Wer daneben wirft, holt den Ball und bringt ihn dem Nächsten.', 'Welcher Turm zuerst fällt, holt den Punkt. Danach verteilen beide Teams ihre Hütchen neu und es geht in die nächste Runde.'],
+    rounds: [['R1', 'laufen und werfen'], ['R2', 'Einwurf beidhändig über den Kopf'], ['R3', 'hin mit Ball am Fuß dribbeln'], ['R4', 'Turm umschießen statt werfen'], ['R5', 'Finale: Punkt zählt doppelt']],
+    coaching: ['Schneller Start: tief bleiben, die ersten Schritte kurz und schnell.', 'Hütchen ruhig aufsetzen. Ein schiefer Turm fällt beim nächsten Kind um.', 'Vor dem Wurf kurz anhalten, zum Turm schauen und dann erst werfen.'],
+    vars: [['Leichter', 'Wurflinie näher, 3 m vor dem Turm'], ['Schwerer', 'Jedes Kind darf nur einmal werfen, dann ist das nächste dran, egal wer den Ball holt'], ['Bei 13 Kindern', 'Ein Kind ist Schiedsrichter und wechselt jede Runde']],
+    tip: 'Nach zwei Runden die Teams neu mischen, damit es knapp bleibt. Knappe Rennen machen den Kindern am meisten Spaß.',
+    legend: ['dot', 'run']
   }
 ];
 
