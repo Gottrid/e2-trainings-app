@@ -1,5 +1,6 @@
 // Übungsbibliothek. Jede Übung: Texte + animierte Grafik (anim).
 // Neue Übung: Objekt in DRILLS ergänzen, id muss eindeutig sein.
+// neu: 'JJJJ-MM-TT' = Tag, an dem die Übung dazukam. Neueste stehen in der Bibliothek oben, 4 Wochen lang mit „Neu“.
 import { COL, el, lerp, kf, k1, spline, ospline, ballOf, mv, seq, at, once, cone, gate, zone, line, ballIcon, txt, arrow, curve, trail } from './engine.js';
 
 export const CATS = {
@@ -1628,7 +1629,7 @@ export const DRILLS = [
     legend: ['dot']
   },
   {
-    id: 'klatschwechsel', cat: 'Passspiel', title: 'Klatsch oder Wechsel', sub: 'Passen zu dritt auf Kommando', ort: ['Halle', 'Platz'], min: 12, anim: A_klatschwechsel,
+    id: 'klatschwechsel', neu: '2026-11-30', cat: 'Passspiel', title: 'Klatsch oder Wechsel', sub: 'Passen zu dritt auf Kommando', ort: ['Halle', 'Platz'], min: 12, anim: A_klatschwechsel,
     goal: 'Ballannahme mit Köpfchen: Auf Kommando direkt zurückspielen oder mit dem ersten Kontakt aufdrehen.',
     org: [['Feld', '4 Linien à 12 m, Hütchen alle 6 m'], ['Kinder', 'Dreiergruppen: 2 außen, 1 in der Mitte'], ['Material', '12 Hütchen, 1 bis 2 Bälle pro Gruppe']],
     steps: ['Schritt 1: Ein Ball. Außen passt in die Mitte. Die Mitte nimmt den Ball mit einem Kontakt mit, dreht auf und passt zum anderen Außenspieler. So geht es hin und her.', 'Schritt 2: Kurz vor dem Pass ruft der Außenspieler ein Kommando. „Klatsch!“ heißt direkt zurückspielen. „Wechsel!“ heißt aufdrehen und zum anderen Außenspieler passen.', 'Höchstens zweimal hintereinander „Klatsch!“, danach muss „Wechsel!“ kommen.', 'Schritt 3: Zwei Bälle, beide Außenspieler haben einen. Die Mitte läuft dem Passgeber entgegen, lässt den Ball klatschen und läuft dann zum anderen.', 'Nach 60 Sekunden geht ein Außenspieler in die Mitte, bis jeder dran war.'],
@@ -1639,7 +1640,7 @@ export const DRILLS = [
     legend: ['dot', 'pass', 'run']
   },
   {
-    id: 'abpraller', cat: 'Torschuss', title: 'Abpraller-Runde', sub: 'Wand, Bank, Schuss', ort: ['Halle'], min: 12, anim: A_abpraller,
+    id: 'abpraller', neu: '2026-11-30', cat: 'Torschuss', title: 'Abpraller-Runde', sub: 'Wand, Bank, Schuss', ort: ['Halle'], min: 12, anim: A_abpraller,
     goal: 'Ein Rundlauf mit allem: Pässe an die Wand, Abpraller von der Bank direkt aufs Tor, dann Dribbling und Pass.',
     org: [['Feld', 'eine Hallenhälfte mit Handballtor'], ['Kinder', 'je Tor 6: Torwart, Passspieler im 2. Tor, 4 Kinder mit eigenem Ball'], ['Material', '8 Hütchen, 2 Langbänke, 1 Ball pro Kind']],
     steps: ['Start an den Hütchen an der Wand: Den Ball durch eine Lücke an die Wand spielen. Der Abpraller rollt durch die nächste Lücke zurück, so geht es die Reihe entlang.', 'Zur Mitte dribbeln, den Ball gegen die umgedrehte Bank passen und den Abpraller direkt aufs Tor schießen.', 'Eigenen Ball holen, hinten um die zweite Bank herum und im Slalom durch die unteren Hütchen dribbeln.', 'Am Ende zum Passspieler im 2. Tor passen. Er spielt den Ball zurück, du dribbelst zur Wand und stellst dich wieder an.', 'Der Nächste startet, sobald der Vordermann an der Bank ist. Torwart und Passspieler wechseln alle 2 Minuten.'],
@@ -1754,7 +1755,7 @@ export const DRILLS = [
     legend: ['dot', 'pass']
   },
   {
-    id: 'ballschule', cat: 'Technik', title: 'Ballschule auf Zuruf', sub: 'Pendeln mit Sohle und Innenseite', ort: ['Halle', 'Platz'], min: 10, anim: A_ballschule,
+    id: 'ballschule', neu: '2026-11-30', cat: 'Technik', title: 'Ballschule auf Zuruf', sub: 'Pendeln mit Sohle und Innenseite', ort: ['Halle', 'Platz'], min: 10, anim: A_ballschule,
     goal: 'Viele Ballkontakte mit Sohle und Innenseite: Du rufst die Technik, jedes Kind bringt den Ball damit zum anderen Hütchen.',
     org: [['Feld', '4 Bahnen, Hütchen 8 m auseinander'], ['Kinder', '4 Gruppen à 3: zwei an einem Hütchen, eins gegenüber'], ['Material', '8 Hütchen, 4 Bälle']],
     steps: ['An jeder Bahn stehen zwei Kinder an einem Hütchen und eins am Hütchen gegenüber. Ein Ball pro Bahn.', 'Du rufst eine Technik, zum Beispiel „Ballrolle!“. Das erste Kind bringt den Ball mit dieser Technik zum anderen Hütchen.', 'Dort übernimmt das wartende Kind den Ball und macht dieselbe Technik zurück. Wer angekommen ist, stellt sich an diesem Hütchen an.', 'Nach ein paar Durchgängen rufst du die nächste Technik.'],
@@ -1975,7 +1976,7 @@ export const DRILLS = [
     legend: ['dot', 'pass', 'run']
   },
   {
-    id: 'luftpost', cat: 'Aufwärmen', title: 'Luftpost', sub: 'Hohe Bälle zähmen', ort: ['Halle', 'Platz'], min: 10, anim: A_luftpost,
+    id: 'luftpost', neu: '2026-12-04', cat: 'Aufwärmen', title: 'Luftpost', sub: 'Hohe Bälle zähmen', ort: ['Halle', 'Platz'], min: 10, anim: A_luftpost,
     goal: 'Der Ball kommt aus der Luft und liegt nach zwei Kontakten wieder ruhig am Fuß. Jedes Kind hat in 10 Minuten über 50 Ballkontakte.',
     org: [['Feld', 'ganze Halle, Paare ca. 5 m auseinander'], ['Kinder', 'Paare, halb Rot, halb Blau'], ['Material', '1 Ball pro Paar, keine Hütchen nötig']],
     steps: ['Die Paare verteilen sich in der Halle und stehen sich in etwa 5 m Abstand gegenüber. Der Werfer hat den Ball in der Hand.', 'Er wirft den Ball von unten zum Partner, ungefähr auf Bauchhöhe.', 'Der Annehmer nimmt den Ball mit dem Körperteil an, das du ansagst, und passt flach zurück.', 'Liegt der Ball nach höchstens zwei Kontakten ruhig vor dem Fuß, gibt es einen Punkt. Nach 6 Würfen wird getauscht.', 'Letzte Runde: Alle roten Paare gegen alle blauen. Welches Team sammelt in 60 Sekunden mehr Punkte?'],
@@ -1986,7 +1987,7 @@ export const DRILLS = [
     legend: ['dot', 'pass']
   },
   {
-    id: 'druckannahme', cat: '1 gegen 1', title: 'Annahme unter Druck', sub: 'Der Passgeber wird Verteidiger', ort: ['Halle', 'Platz'], min: 15, anim: A_druckannahme,
+    id: 'druckannahme', neu: '2026-12-04', cat: '1 gegen 1', title: 'Annahme unter Druck', sub: 'Der Passgeber wird Verteidiger', ort: ['Halle', 'Platz'], min: 15, anim: A_druckannahme,
     goal: 'Den Pass so annehmen, dass der Gegner hinter dir bleibt: erster Kontakt weg vom Verteidiger, dann schnell aufs Tor.',
     org: [['Feld', 'je Hallenhälfte ein Tor, 2 Kontertore an der Mittellinie'], ['Kinder', 'je Tor 6: 3 Rot nehmen an, 2 Blau passen, 1 Blau im Tor'], ['Material', 'Handballtore, 12 Hütchen, Bälle bei Blau']],
     steps: ['Rot wartet am Hütchen nahe der Seitenwand. Blau steht mit den Bällen am Hütchen an der Mittellinie.', 'Blau passt flach zu Rot und sprintet sofort hinterher. Jetzt ist Blau Verteidiger.', 'Rot kommt dem Ball entgegen, nimmt ihn mit dem ersten Kontakt Richtung Tor mit und schließt ab. Ein Tor ist ein Punkt für Rot.', 'Erobert Blau den Ball, kontert Blau durch eins der zwei Kontertore an der Mittellinie. Das ist ein Punkt für Blau.', 'Danach stellen sich beide wieder hinten an, der Torwart rollt den Ball zu Blau. Nach 3 Minuten tauschen Rot und Blau die Aufgaben, der Torwart wechselt jede Runde.'],
@@ -1997,7 +1998,7 @@ export const DRILLS = [
     legend: ['dot', 'pass', 'run', 'drib', 'shot']
   },
   {
-    id: 'turmbau', cat: 'Aufwärmen', title: 'Turmbau-Staffel', sub: 'Stapeln, dann umwerfen', ort: ['Halle', 'Platz'], min: 10, anim: A_turmbau,
+    id: 'turmbau', neu: '2026-12-07', cat: 'Aufwärmen', title: 'Turmbau-Staffel', sub: 'Stapeln, dann umwerfen', ort: ['Halle', 'Platz'], min: 10, anim: A_turmbau,
     goal: 'Sprinten, zusammenhalten und genau zielen: Welches Team baut seinen Turm am schnellsten und wirft ihn als Erstes wieder um?',
     org: [['Feld', '2 Bahnen, Turm 10 bis 12 m hinter der Startlinie'], ['Kinder', '2 Teams à 6, Rot gegen Blau'], ['Material', '14 Hütchen (7 pro Team), 1 Ball pro Team']],
     steps: ['Beide Teams stehen hinter der Startlinie. 10 bis 12 m entfernt steht für jedes Team ein Hütchen als Turmboden. Die anderen 6 Hütchen liegen verteilt drumherum.', 'Auf Pfiff läuft das erste Kind los, holt ein Hütchen und setzt es oben auf den Turm. Zurücklaufen, abklatschen, dann startet das nächste Kind.', 'Fällt der Turm beim Stapeln um, baut das Kind ihn wieder auf, bevor es zurückläuft.', 'Steht das letzte Hütchen auf dem Turm, wird geworfen: Die Kinder laufen abwechselnd mit dem Ball bis zur Wurflinie, etwa 5 m vor dem Turm, und werfen auf den Turm. Wer daneben wirft, holt den Ball und bringt ihn dem Nächsten.', 'Welcher Turm zuerst fällt, holt den Punkt. Danach verteilen beide Teams ihre Hütchen neu und es geht in die nächste Runde.'],

@@ -65,7 +65,7 @@ Danach in `sw.js` die `VERSION` hochzählen, damit installierte Apps die neuen D
 
 ## Neue Übung anlegen
 
-In `js/drills.js` ein Objekt in `DRILLS` ergänzen (Texte) und eine Animationsfunktion schreiben. Koordinaten: 10 Einheiten = 1 Meter, die Halle ist 400 × 200 (40 × 20 m). Bausteine stehen in `js/engine.js`:
+In `js/drills.js` ein Objekt in `DRILLS` ergänzen (Texte) und eine Animationsfunktion schreiben. Mit `neu: 'JJJJ-MM-TT'` (Tag, an dem sie dazukommt) steht sie in der Bibliothek ganz oben und trägt 4 Wochen lang die Markierung „Neu“. Koordinaten: 10 Einheiten = 1 Meter, die Halle ist 400 × 200 (40 × 20 m). Bausteine stehen in `js/engine.js`:
 
 - `kf([[t, x, y], …])` Keyframes für Spieler
 - `ballOf(spieler)` Ball am Fuß, `mv(a, b, t0, t1)` Pass von a nach b, `seq(...)` Abschnitte

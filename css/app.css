@@ -381,6 +381,7 @@ tr.p1 td{background:rgba(255,200,61,.06)}
 .pe-sum.ok{background:rgba(44,196,110,.10);border-color:rgba(44,196,110,.4)}
 .lcard{position:relative;display:flex;flex-direction:column}
 .lcard-link{display:grid;text-decoration:none;color:inherit;flex:1}
+.chip-neu{background:var(--accent);color:#1b0c00;border-color:transparent;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
 .lcard.in{box-shadow:0 0 0 2px var(--green) inset}
 .addbtn{margin:0 14px 14px;border:0;border-radius:12px;padding:11px 14px;background:var(--accent);color:#1b0c00;font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:.05em;font-size:16px}
 .addbtn[aria-pressed="true"]{background:transparent;color:var(--green);box-shadow:0 0 0 1.5px var(--green) inset}

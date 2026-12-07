@@ -178,7 +178,7 @@ function viewHome() {
     <div class="list">${sorted().map(x => sessionRow(x)).join('')}</div>
     <div class="sec-title"><h2>Übungsbibliothek</h2><a href="#uebungen">Alle ${DRILLS.length} ansehen</a></div>
     <div class="catgrid">${Object.keys(CATS).filter(c => counts[c]).map(c => `<a class="catcard" href="#uebungen" data-cat="${esc(c)}" style="--c:${CATS[c]}"><span>${esc(c)}</span><b>${counts[c]}</b></a>`).join('')}</div>
-    <footer class="foot"><span>E2 Training · Version 1.4.8</span><span>Jede Woche eine neue Einheit</span></footer>`;
+    <footer class="foot"><span>E2 Training · Version 1.4.9</span><span>Jede Woche eine neue Einheit</span></footer>`;
   mountDiagram(view.querySelector('.next-art svg'), cover.anim);
   $('homeStart').addEventListener('click', () => tmOpen(s.id));
   view.querySelectorAll('.catcard').forEach(a => a.addEventListener('click', () => { libFilter = a.dataset.cat; }));
@@ -587,6 +587,9 @@ function viewRangliste() {
 }
 
 /* ================= Bibliothek ================= */
+// Neueste Übungen (Feld neu) zuerst, die übrigen in der gewohnten Reihenfolge
+const byNewest = arr => arr.map((d, i) => [d, i]).sort((a, b) => (b[0].neu || '').localeCompare(a[0].neu || '') || (a[0].neu ? b[1] - a[1] : a[1] - b[1])).map(x => x[0]);
+const isNew = d => !!d.neu && Date.now() - new Date(d.neu + 'T00:00:00').getTime() < 28 * 864e5;
 let libFilter = 'Alle';
 function viewLibrary() {
   setTop(); setTab('uebungen');
@@ -601,9 +604,9 @@ function viewLibrary() {
     <div class="lib" id="lib"></div>`;
   const paint = () => {
     cleanupView();
-    const list = DRILLS.filter(d => libFilter === 'Alle' || d.cat === libFilter);
+    const list = byNewest(DRILLS).filter(d => libFilter === 'Alle' || d.cat === libFilter);
     $('lib').innerHTML = list.map(d => { const on = cur && inPlan(cur, d.id); return `<div class="lcard${on ? ' in' : ''}" style="--c:${CATS[d.cat]}"><a class="lcard-link" href="#uebung-${d.id}"><div class="art"><svg role="img" aria-label="Animierte Grafik: ${esc(d.title)}" preserveAspectRatio="xMidYMid slice"></svg></div>
-      <div class="body"><div class="cat">${esc(d.cat)}${d.sub ? ' · ' + esc(d.sub) : ''}</div><h3>${esc(d.title)}</h3><p>${esc(d.goal)}</p><div class="meta"><span class="chip">${d.min} Min</span>${d.ort.map(o => `<span class="chip">${esc(o)}</span>`).join('')}</div></div></a>
+      <div class="body"><div class="cat">${esc(d.cat)}${d.sub ? ' · ' + esc(d.sub) : ''}</div><h3>${esc(d.title)}</h3><p>${esc(d.goal)}</p><div class="meta">${isNew(d) ? '<span class="chip chip-neu">Neu</span>' : ''}<span class="chip">${d.min} Min</span>${d.ort.map(o => `<span class="chip">${esc(o)}</span>`).join('')}</div></div></a>
       ${cur && !d.liga ? `<button type="button" class="addbtn" data-add="${d.id}" aria-pressed="${on}">${addLabel(cur, on)}</button>` : ''}</div>`; }).join('');
     $('lib').querySelectorAll('svg').forEach((svg, i) => mountDiagram(svg, list[i].anim));
     view.querySelectorAll('.filters button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === libFilter));
