@@ -1,5 +1,223 @@
 {
   "hinweis": "Kader und King-of-the-Court-Ergebnisse. Wird aus den GitHub-Issues mit Label Liga-Daten befüllt.",
-  "kader": ["Maxim", "Henry", "Ben", "Moritz", "Joscha", "Adem", "Ella", "Tim", "Elio", "Jakob", "Simon", "Conor"],
-  "kotc": {}
+  "kader": ["Maxim", "Henry", "Ben", "Moritz", "Joscha", "Adem", "Ella", "Tim", "Elio", "Jakob", "Simon", "Conor", "Lenny"],
+  "kotc": {
+    "2026-12-07": {
+      "games": [
+        {
+          "teams": [
+            [
+              "Joscha",
+              "Simon",
+              "Ella",
+              "Tim"
+            ],
+            [
+              "Moritz",
+              "Ben",
+              "Jakob",
+              "Adem"
+            ]
+          ],
+          "bench": [
+            "Maxim",
+            "Lenny"
+          ],
+          "result": "d",
+          "goals": [
+            {
+              "team": 1,
+              "by": "Jakob",
+              "ast": null,
+              "double": false
+            },
+            {
+              "team": 0,
+              "by": "Ella",
+              "ast": "Joscha",
+              "double": false
+            }
+          ]
+        },
+        {
+          "teams": [
+            [
+              "Ben",
+              "Ella",
+              "Lenny",
+              "Maxim"
+            ],
+            [
+              "Simon",
+              "Jakob",
+              "Moritz",
+              "Tim"
+            ]
+          ],
+          "bench": [
+            "Adem",
+            "Joscha"
+          ],
+          "result": "a",
+          "goals": [
+            {
+              "team": 1,
+              "by": "Tim",
+              "ast": null,
+              "double": false
+            },
+            {
+              "team": 1,
+              "by": "Moritz",
+              "ast": null,
+              "double": false
+            },
+            {
+              "team": 0,
+              "by": "Ben",
+              "ast": "Maxim",
+              "double": false
+            },
+            {
+              "team": 0,
+              "by": "Maxim",
+              "ast": "Lenny",
+              "double": false
+            },
+            {
+              "team": 0,
+              "by": "Maxim",
+              "ast": "Ben",
+              "double": false
+            }
+          ]
+        },
+        {
+          "teams": [
+            [
+              "Jakob",
+              "Ella",
+              "Adem",
+              "Maxim"
+            ],
+            [
+              "Lenny",
+              "Tim",
+              "Moritz",
+              "Joscha"
+            ]
+          ],
+          "bench": [
+            "Simon",
+            "Ben"
+          ],
+          "result": "b",
+          "goals": [
+            {
+              "team": 0,
+              "by": "Ella",
+              "ast": null,
+              "double": false
+            },
+            {
+              "team": 1,
+              "by": "Joscha",
+              "ast": "Lenny",
+              "double": false
+            },
+            {
+              "team": 1,
+              "by": "Tim",
+              "ast": "Lenny",
+              "double": false
+            },
+            {
+              "team": 1,
+              "by": "Lenny",
+              "ast": "Moritz",
+              "double": false
+            },
+            {
+              "team": 1,
+              "by": "Joscha",
+              "ast": "Lenny",
+              "double": false
+            },
+            {
+              "team": 1,
+              "by": "Joscha",
+              "ast": "Lenny",
+              "double": false
+            }
+          ]
+        },
+        {
+          "teams": [
+            [
+              "Maxim",
+              "Ben",
+              "Moritz",
+              "Simon"
+            ],
+            [
+              "Adem",
+              "Joscha",
+              "Jakob",
+              "Lenny"
+            ]
+          ],
+          "bench": [
+            "Tim",
+            "Ella"
+          ],
+          "result": "a",
+          "goals": [
+            {
+              "team": 1,
+              "by": "Joscha",
+              "ast": null,
+              "double": false
+            },
+            {
+              "team": 1,
+              "by": "Joscha",
+              "ast": "Lenny",
+              "double": false
+            },
+            {
+              "team": 0,
+              "by": "Moritz",
+              "ast": null,
+              "double": false
+            },
+            {
+              "team": 1,
+              "by": "Lenny",
+              "ast": null,
+              "double": false
+            },
+            {
+              "team": 0,
+              "by": "Ben",
+              "ast": "Maxim",
+              "double": false
+            },
+            {
+              "team": 0,
+              "by": "Maxim",
+              "ast": null,
+              "double": false
+            },
+            {
+              "team": 0,
+              "by": "Maxim",
+              "ast": "Ben",
+              "double": false
+            }
+          ]
+        }
+      ],
+      "len": 300
+    }
+  }
 }

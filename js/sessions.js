@@ -3,6 +3,36 @@
 
 export const SESSIONS = [
   {
+    id: '2026-12-14',
+    date: '2026-12-14',
+    title: 'Balleroberer',
+    h1: ['Ball', 'eroberer'],
+    cover: 'mittezu',
+    theme: 'Zweikampf: Ball schützen und erobern',
+    ort: 'Halle',
+    kinder: 12,
+    intro: 'Letzte Woche haben die Kinder gelernt, den Ball mit dem ersten Kontakt sicher mitzunehmen. Jetzt geht es um den Zweikampf: Beim Ball-Sumo und bei Rücken zum Gegner wird der Ball geschützt, bei Mitte zu! und im Wettrennen zum Tor wird er erobert und mit Abschluss verwertet.',
+    ansage: '„Heute werden wir Balleroberer: Wer den Ball hat, schützt ihn wie einen Schatz, und wer ihn nicht hat, holt ihn sich zurück!“',
+    plan: [
+      { d: 'ballsumo', min: 10 },
+      { d: 'abschirmen', min: 10 },
+      { d: 'mittezu', min: 12 },
+      { pause: 3, notes: ['Trinken und durchatmen.', 'Umbau: Von den Mitte-zu-Feldern bleiben 2 Hütchen fürs Wettrennen liegen. Die anderen 14 Hütchen und 4 Langbänke schon an die Seitenwand legen, dort sind sie für die Abpraller-Runde griffbereit.', 'Einteilen: 6 Rot und 6 Blau, jedes Kind bekommt eine Nummer von 1 bis 6. Je Tor ein Torwart, der jede Runde wechselt.', 'Nach dem Wettrennen bauen alle zusammen die Abpraller-Runde auf: je Hallenhälfte 8 Hütchen und 2 Langbänke.'] },
+      { d: 'rennen', min: 12 },
+      { d: 'abpraller', min: 13 },
+      { d: 'liga', min: 30, regel: 'Wer dem Gegner den Ball abnimmt und danach selbst trifft, bekommt ein doppeltes Tor. Das Kind ruft „Erobert!“, du zählst doppelt.' }
+    ],
+    material: [
+      ['14', 'Bälle (12 + 2 Reserve)'],
+      ['16', 'Hütchen (4 für Ball-Sumo, 16 für Rücken zum Gegner, 12 für Mitte zu!, 2 fürs Wettrennen, dann 16 für die Abpraller-Runde)'],
+      ['4', 'Langbänke (2 je Hallenhälfte für die Abpraller-Runde)'],
+      ['12', 'Leibchen: 6 Rot, 6 Blau'],
+      ['2', 'Handballtore (in der Halle)'],
+      ['1', 'Pfeife'],
+      ['12', 'Trinkflaschen, Kinder bringen eigene mit']
+    ]
+  },
+  {
     id: '2026-12-07',
     date: '2026-12-07',
     title: 'Klebefüße',

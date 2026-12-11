@@ -1519,6 +1519,80 @@ function A_turmbau() {
   };
 }
 
+/* ---------- Ball-Sumo ---------- */
+function A_ballsumo() {
+  const loop = 10;
+  // Vier Kinder kreisen links, zwei oben rechts, unten rechts das Duell
+  const ring = (cx, cy, rx, ry, n) => Array.from({ length: n }, (_, i) => { const a = i / n * 2 * Math.PI; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a) + (i % 2 ? 3 : -3)]; });
+  const LA = ring(165, 100, 38, 52, 12), LB = ring(252, 58, 22, 13, 8);
+  const fA = o => spline(LA, loop, o), fB = o => spline(LB, loop, o);
+  const bg = [['red', '2', fA(0)], ['blue', '1', fA(.25)], ['red', '3', fA(.5)], ['blue', '3', fA(.75)], ['red', '4', fB(0)], ['blue', '4', fB(.5)]];
+  // Rot 1 spitzelt Blau 2 den Ball aus dem Feld
+  const R1 = kf([[0, 228, 112], [1.2, 238, 114], [2.4, 250, 110], [2.8, 256, 110], [4.2, 240, 100], [6.5, 226, 130], [8.5, 222, 120], [loop, 228, 112]]);
+  const B2 = kf([[0, 240, 150], [1.2, 262, 142], [2.4, 272, 124], [2.8, 272, 120], [3.4, 290, 116], [4.0, 308, 113], [6.0, 308, 113], [7.0, 278, 136], [8.5, 252, 154], [loop, 240, 150]]);
+  const wrap = fn => t => fn(((t % loop) + loop) % loop);
+  const bB = ballOf(wrap(B2), 5.5), OUT = [299, 113];
+  const tip = t => [299, 113 + 2.5 * Math.sin((t - 4.0) * Math.PI * 4)];
+  const ballB = seq([[2.8, bB], [3.3, mv(bB(2.79), OUT, 2.8, 3.3)], [4.0, at(OUT)], [6.0, tip], [6.3, mv([299, 113], bB(6.3), 6.0, 6.3)], [99, bB]]);
+  return {
+    loop, vb: '86 -14 236 216', hall: true,
+    statics: g => {
+      zone(g, 110, 30, 180, 140); [[110, 30], [290, 30], [110, 170], [290, 170]].forEach(p => cone(g, p[0], p[1]));
+      trail(g, fA(0), loop); trail(g, fB(0), loop);
+      arrow(g, 'pass', [[278, 118], [297, 113]]);
+      txt(g, 316, 98, 'RAUS = PUNKT', 5, 'end');
+      txt(g, 286, 186, '18 × 14 m', 6, 'end');
+    },
+    hud: t => {
+      const h = t < 2.4 ? { txt: 'Alle dribbeln, Ball am Fuß', col: COL.yellow } : t < 4.0 ? { txt: 'Rot spitzelt den Ball raus!', col: COL.red, big: t > 2.9 && t < 3.7 ? 'RAUS!' : '' }
+        : t < 6.0 ? { txt: 'Ball holen, 5 Sohlen-Tipps', col: COL.blue } : t < 8.5 ? { txt: 'Sofort wieder rein', col: COL.green } : { txt: 'Kopf hoch: Wer kommt?', col: COL.yellow };
+      h.score = 'ROT ' + (t >= 3.2 ? 1 : 0) + ' : 0 BLAU'; return h;
+    },
+    actors: [...bg.map(([c, l, fn]) => ({ kind: 'p', color: c, label: l, pos: fn })),
+      { kind: 'p', color: 'red', label: '1', pos: R1 }, { kind: 'p', color: 'blue', label: '2', pos: B2 },
+      ...bg.map(([, , fn]) => ({ kind: 'ball', pos: ballOf(fn, 5) })), { kind: 'ball', pos: ballOf(wrap(R1), 5.5) }, { kind: 'ball', pos: ballB }]
+  };
+}
+
+/* ---------- Mitte zu! ---------- */
+function A_mittezu() {
+  const loop = 12;
+  const RS = [36, 80], BS = [178, 80];
+  // Duell 1: Blau macht die Mitte zu, Rot muss durchs Außentor. Duell 2: Blau erobert den Ball und kontert.
+  const R = kf([[0, ...RS], [.4, ...RS], [1.6, 92, 80], [2.3, 110, 90], [3.2, 150, 112], [3.8, 186, 115], [5.39, 186, 115], [5.4, ...RS],
+    [6.4, ...RS], [7.6, 90, 80], [8.2, 106, 72], [8.6, 104, 76], [9.0, 104, 72], [9.8, 74, 72], [10.4, 52, 70], [11.39, 52, 70], [11.4, ...RS], [loop, ...RS]]);
+  const B = kf([[0, ...BS], [.4, ...BS], [1.3, 132, 80], [1.7, 124, 82], [2.3, 128, 78], [3.2, 144, 92], [3.8, 170, 98], [5.39, 170, 98], [5.4, ...BS],
+    [6.4, ...BS], [7.3, 134, 80], [7.7, 124, 78], [8.2, 122, 66], [8.6, 112, 54], [9.6, 70, 52], [10.4, 26, 56], [11.39, 26, 56], [11.4, ...BS], [loop, ...BS]]);
+  const bR = ballOf(R, 5.5), bB = ballOf(B, 5.5), REST = [43, 80];
+  const ball = seq([[.4, at(REST)], [3.8, bR], [4.1, mv(bR(3.79), [197, 115], 3.8, 4.1)], [5.4, at([197, 115])],
+    [6.4, at(REST)], [8.2, bR], [8.5, mv(bR(8.19), bB(8.5), 8.2, 8.5)], [10.4, bB], [10.7, mv(bB(10.39), [18, 56], 10.4, 10.7)], [11.4, at([18, 56])], [99, at(REST)]]);
+  const op = k1([[0, 1], [4.8, 1], [5.4, 0], [6.0, 1], [10.8, 1], [11.4, 0], [loop, 1]]);
+  return {
+    loop, vb: '-12 -16 236 180',
+    statics: g => {
+      zone(g, 30, 30, 150, 100);
+      [[30, 30], [30, 130], [180, 30], [180, 60], [180, 100], [180, 130]].forEach(p => cone(g, p[0], p[1]));
+      [[48, '1'], [84, '2'], [119, '1']].forEach(([y, s]) => txt(g, 171, y, s, 8, 'middle', 'rgba(20,33,58,.5)'));
+      arrow(g, 'drib', [[46, 80], [92, 80], [110, 90], [150, 110], [180, 114]]); arrow(g, 'run', [[170, 80], [130, 80]]);
+      txt(g, 8, 66, 'ROT', 5.5); txt(g, 205, 66, 'BLAU', 5.5); txt(g, 30, 21, 'START', 5);
+      txt(g, 220, 146, 'Mitteltor 2 Punkte · Außentor 1 Punkt · Ballgewinn 2 Punkte', 5.5, 'end');
+      txt(g, 220, 157, '15 × 10 m · Feld 2 in der anderen Hallenhälfte', 5.5, 'end');
+    },
+    hud: t => {
+      const sc = 'ROT ' + (t >= 3.9 ? 1 : 0) + ' : ' + (t >= 10.5 ? 2 : 0) + ' BLAU';
+      const h = t < .4 ? { txt: 'Blau steht im Mitteltor', col: COL.blue } : t < 1.8 ? { txt: 'Anlaufen, dann abbremsen', col: COL.blue }
+        : t < 3.3 ? { txt: 'Seitlich stellen: Mitte zu!', col: COL.yellow } : t < 5.2 ? { txt: 'Außentor: 1 Punkt für Rot', col: COL.red }
+          : t < 7.6 ? { txt: 'Nächstes Paar', col: '#fff' } : t < 8.2 ? { txt: 'Auf den Ball schauen', col: COL.yellow }
+            : t < 9.0 ? { txt: 'Ball erobert!', col: COL.green, big: 'BALL!' } : t < 11.2 ? { txt: 'Konter: 2 Punkte für Blau', col: COL.blue } : { txt: 'Nächstes Paar', col: '#fff' };
+      h.score = sc; return h;
+    },
+    actors: [
+      { kind: 'p', color: 'red', label: '2', pos: at([16, 80]) }, { kind: 'p', color: 'red', label: '3', pos: at([1, 80]) },
+      { kind: 'p', color: 'blue', label: '2', pos: at([198, 80]) }, { kind: 'p', color: 'blue', label: '3', pos: at([213, 80]) },
+      { kind: 'p', color: 'blue', label: '1', pos: B, op }, { kind: 'p', color: 'red', label: '1', pos: R, op }, { kind: 'ball', pos: ball, op }]
+  };
+}
+
 /* ================= Übungen ================= */
 
 export const DRILLS = [
@@ -2007,6 +2081,28 @@ export const DRILLS = [
     vars: [['Leichter', 'Wurflinie näher, 3 m vor dem Turm'], ['Schwerer', 'Jedes Kind darf nur einmal werfen, dann ist das nächste dran, egal wer den Ball holt'], ['Bei 13 Kindern', 'Ein Kind ist Schiedsrichter und wechselt jede Runde']],
     tip: 'Nach zwei Runden die Teams neu mischen, damit es knapp bleibt. Knappe Rennen machen den Kindern am meisten Spaß.',
     legend: ['dot', 'run']
+  },
+  {
+    id: 'ballsumo', neu: '2026-12-11', cat: 'Aufwärmen', title: 'Ball-Sumo', sub: 'Eigenen Ball schützen, fremde rauskicken', ort: ['Halle', 'Platz'], min: 10, anim: A_ballsumo,
+    goal: 'Jedes Kind dribbelt und verteidigt zugleich: den eigenen Ball mit dem Körper schützen und dem Gegner den Ball aus dem Feld spitzeln.',
+    org: [['Feld', '18 × 14 m in der Hallenmitte'], ['Kinder', 'alle, jedes mit Ball, Rot gegen Blau'], ['Material', '4 Hütchen, 1 Ball pro Kind, Leibchen']],
+    steps: ['Alle dribbeln mit ihrem Ball im Feld.', 'Jeder versucht, einem Kind aus dem anderen Team den Ball aus dem Feld zu spitzeln. Der eigene Ball muss dabei am Fuß bleiben.', 'Jeder Ball, der rausrollt, ist ein Punkt für das andere Team. Wer trifft, ruft laut „Punkt!“.', 'Wer seinen Ball verloren hat, holt ihn, macht an der Linie 5 Sohlen-Tipps und kommt sofort wieder rein. Niemand scheidet aus.', 'Runden à 90 Sekunden. Welches Team hat mehr Bälle rausgekickt?'],
+    rounds: [['R1', 'jeder gegen jeden, ohne Punkte'], ['R2', 'Rot gegen Blau'], ['R3', 'nur mit dem schwachen Fuß dribbeln'], ['R4', 'Feld kleiner: Hütchen 2 m nach innen'], ['R5', 'Finale: Punkt zählt doppelt']],
+    coaching: ['Körper zwischen Gegner und Ball, Arme breit, aber nicht schubsen.', 'Kopf hoch: Wer kommt auf dich zu, und wer passt gerade nicht auf?', 'Zum Spitzeln seitlich anlaufen und kurz zustoßen. Dein eigener Ball bleibt nah bei dir.'],
+    vars: [['Leichter', 'Nur Rot darf angreifen, Blau schützt nur. Dann wechseln'], ['Schwerer', 'Wer rausgekickt wird, macht 10 Sohlen-Tipps'], ['Bei 13 Kindern', 'Ein Kind ist Schiedsrichter und zählt laut mit, nach jeder Runde wechseln']],
+    tip: 'Stell dich an die Linie und ruf den Zwischenstand laut aus, zum Beispiel „Rot 4, Blau 3!“. Das macht die Kinder wach und bringt sofort Tempo rein.',
+    legend: ['dot', 'trail', 'pass']
+  },
+  {
+    id: 'mittezu', neu: '2026-12-11', cat: '1 gegen 1', title: 'Mitte zu!', sub: 'Verteidigen: nach außen lenken', ort: ['Halle', 'Platz'], min: 12, anim: A_mittezu,
+    goal: 'Der Verteidiger lernt anlaufen, abbremsen und den Angreifer nach außen lenken. Wer die Mitte zumacht, gewinnt den Zweikampf öfter.',
+    org: [['Feld', '2 Felder à 15 × 10 m, je Hallenhälfte eins'], ['Kinder', 'je Feld 6: 3 Rot greifen an, 3 Blau verteidigen'], ['Material', '12 Hütchen, Bälle bei Rot']],
+    steps: ['An der Grundlinie stehen 3 Hütchentore nebeneinander: ein breites Mitteltor (4 m) und zwei schmale Außentore (3 m).', 'Rot steht mit Ball an der Startlinie gegenüber. Der erste Blaue steht im Mitteltor.', 'Rot dribbelt los, Blau läuft an. Durchs Mitteltor gibt es 2 Punkte für Rot, durch ein Außentor 1 Punkt.', 'Erobert Blau den Ball, dribbelt Blau über die Startlinie. Das sind 2 Punkte für Blau.', 'Danach stellen sich beide hinten an, das nächste Paar startet. Nach 3 Minuten tauschen Rot und Blau die Aufgaben.'],
+    rounds: [['R1', 'Rot dribbelt nur langsam'], ['R2', 'volles Tempo'], ['R3', 'höchstens 6 Sekunden pro Duell'], ['R4', 'Finale: Ballgewinn zählt 3 Punkte']],
+    coaching: ['Schnell anlaufen, zwei Schritte vor dem Gegner abbremsen und klein machen.', 'Seitlich stellen, nicht frontal. So zeigst du dem Angreifer den Weg nach außen.', 'Auf den Ball schauen, nicht auf die Füße. Zustoßen, wenn der Ball zu weit vom Fuß springt.'],
+    vars: [['Leichter', 'Blau startet 2 m weiter hinten'], ['Schwerer', 'Außentore nur 2 m breit'], ['Bei 13 Kindern', 'Im Feld mit 7 ist ein Kind Schiedsrichter und zählt die Punkte, nach jeder Runde wechseln']],
+    tip: 'Mach das Abbremsen einmal vor: schnell hin, dann kleine Trippelschritte und tief in die Knie. Danach siehst du sofort, wer nur reinspringt und wer wirklich verteidigt.',
+    legend: ['dot', 'run', 'drib']
   }
 ];
 
