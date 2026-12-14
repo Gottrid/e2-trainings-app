@@ -1593,6 +1593,119 @@ function A_mittezu() {
   };
 }
 
+/* ---------- Sprint-Leiter: 2 vor, 1 zurück ---------- */
+function A_sprintleiter() {
+  const loop = 11, X = [60, 110, 160, 210, 260];
+  const ORDER = [1, 0, 2, 1, 3, 2, 4]; // Start→1, rückwärts→Start, →2, rückwärts→1, →3, rückwärts→2, →4
+  const lane = (y, t0, fwd, back) => {
+    const py = y - 9, pts = [[0, X[0], py], [t0, X[0], py]], ph = [];
+    let t = t0, cur = 0;
+    ORDER.forEach(n => {
+      const f = n > cur; const s = t;
+      t += f ? (n - cur === 1 ? fwd : fwd * 1.55) : back;
+      pts.push([t, X[n], py]); ph.push([s, t, f]); t += .15; pts.push([t, X[n], py]); cur = n;
+    });
+    pts.push([9.0, X[4], py], [9.01, X[0], py], [loop, X[0], py]);
+    return { pos: kf(pts), ph, done: t - .15 };
+  };
+  const R = lane(60, .3, .7, .9), B = lane(140, .3, .75, .96);
+  const op = k1([[0, 1], [8.6, 1], [9.0, 0], [9.6, 0], [10.4, 1], [loop, 1]]);
+  return {
+    loop, vb: '8 -16 292 200',
+    statics: g => {
+      [60, 140].forEach(y => {
+        X.forEach((x, i) => { cone(g, x, y); txt(g, x, y + 14, i ? String(i) : 'START', 6); });
+        el('line', { x1: X[0], y1: y, x2: X[4], y2: y, stroke: 'rgba(20,33,58,.3)', 'stroke-width': .8, 'stroke-dasharray': '3 3' }, g);
+      });
+      arrow(g, 'run', [[68, 38], [252, 38]]); txt(g, 160, 33, 'VOR: SPRINT', 5);
+      arrow(g, 'run', [[150, 84], [118, 84]]); txt(g, 160, 86, 'ZURÜCK: RÜCKWÄRTS', 5, 'start');
+      txt(g, 32, 36, 'ROT', 5.5); txt(g, 32, 116, 'BLAU', 5.5);
+      txt(g, 154, 178, 'START → 1 → START → 2 → 1 → 3 → 2 → 4', 6.5);
+    },
+    hud: t => {
+      const sc = 'ROT ' + (t >= R.done ? 1 : 0) + ' : 0 BLAU';
+      if (t < .3) return { txt: 'Auf Pfiff: los!', col: '#fff', score: sc };
+      if (t < R.done) { const p = R.ph.find(q => t < q[1] + .15) || R.ph[R.ph.length - 1]; return p[2] ? { txt: 'Sprint nach vorn', col: COL.green, score: sc } : { txt: 'Rückwärts zurück', col: COL.yellow, score: sc }; }
+      if (t < 9.0) return { txt: 'Alle 4 berührt: Rot ist zuerst!', col: COL.red, score: sc, big: t < 8.7 ? 'ZIEL!' : '' };
+      return { txt: 'Nächstes Kind startet', col: '#fff', score: sc };
+    },
+    actors: [
+      { kind: 'p', color: 'red', label: '2', pos: at([40, 51]) }, { kind: 'p', color: 'red', label: '3', pos: at([24, 51]) },
+      { kind: 'p', color: 'blue', label: '2', pos: at([40, 131]) }, { kind: 'p', color: 'blue', label: '3', pos: at([24, 131]) },
+      { kind: 'p', color: 'red', label: '1', pos: R.pos, op }, { kind: 'p', color: 'blue', label: '1', pos: B.pos, op }]
+  };
+}
+
+/* ---------- Finten-Schule ---------- */
+function A_fintenschule() {
+  const C = 6, loop = 3 * C;
+  const path = flip => {
+    const Y = y => (flip ? 190 - y : y);
+    return kf([[0, 46, Y(50)], [.3, 46, Y(50)], [1.6, 110, Y(50)], [2.0, 118, Y(45)], [2.4, 128, Y(66)], [3.0, 150, Y(70)], [3.6, 190, Y(64)], [4.2, 236, Y(51)], [4.6, 254, Y(50)],
+      [5.0, 252, Y(18)], [7.6, 30, Y(16)], [8.4, 6, Y(26)], [9.0, 10, Y(50)], [12, 10, Y(50)], [12.6, 28, Y(50)], [17.4, 28, Y(50)], [loop, 46, Y(50)]]);
+  };
+  const P1 = path(false), P2 = path(true);
+  const run = (fn, off) => t => fn(md(t + off, loop));
+  const kids = [];
+  [0, 1, 2].forEach(j => {
+    const a = run(P1, j * C), b = run(P2, j * C + 3);
+    kids.push({ p: { kind: 'p', color: 'red', label: String(j + 1), pos: a }, b: { kind: 'ball', pos: ballOf(a, 5.5) } });
+    kids.push({ p: { kind: 'p', color: 'red', label: String(j + 4), pos: b }, b: { kind: 'ball', pos: ballOf(b, 5.5) } });
+  });
+  return {
+    loop, vb: '-8 -16 288 216',
+    statics: g => {
+      zone(g, 30, 28, 236, 46); zone(g, 30, 116, 236, 46);
+      cone(g, 140, 50); gate(g, 240, 50, 'v', 14); gate(g, 240, 140, 'v', 14);
+      arrow(g, 'drib', [[54, 50], [112, 50], [119, 45], [129, 64], [150, 69], [190, 64], [232, 52]]);
+      arrow(g, 'run', [[246, 22], [44, 18]]);
+      txt(g, 148, 86, 'STUFE 1: HÜTCHEN ALS GEGNER', 6); txt(g, 148, 110, 'STUFE 4: PASSIVER GEGNER', 6);
+      txt(g, 278, 196, '4 Bahnen à 12 × 4 m · je 3 Kinder mit Ball', 5.5, 'end');
+    },
+    hud: t => {
+      const u = t % C;
+      return u < 1.6 ? { txt: 'Andribbeln, Kopf hoch', col: COL.yellow } : u < 2.4 ? { txt: 'Übersteiger: Fuß über den Ball', col: COL.violet }
+        : u < 3.6 ? { txt: 'Tempo! Weg vom Gegner', col: COL.red } : u < 4.6 ? { txt: 'Durchs Tor', col: COL.green } : { txt: 'Außen zurück, der Nächste startet', col: '#fff' };
+    },
+    actors: [{ kind: 'p', color: 'blue', label: 'G', pos: at([140, 140]) }, ...kids.map(k => k.p), ...kids.map(k => k.b)]
+  };
+}
+
+/* ---------- Finten-Duell aufs Tor ---------- */
+function A_fintenduell() {
+  const loop = 12, RS = [196, 100], BS = [95, 100];
+  const R = kf([[0, ...RS], [.3, ...RS], [1.6, 132, 100], [2.0, 124, 92], [2.4, 114, 112], [2.8, 100, 120], [3.1, 80, 118], [5.39, 80, 118], [5.4, ...RS],
+    [6.3, ...RS], [7.4, 140, 100], [7.8, 132, 96], [8.3, 134, 92], [9.0, 140, 96], [9.8, 170, 108], [10.4, 184, 112], [11.39, 184, 112], [11.4, ...RS], [loop, ...RS]]);
+  const B = kf([[0, ...BS], [1.8, ...BS], [2.2, 95, 92], [2.6, 95, 98], [3.0, 93, 102], [5.39, 93, 102], [5.4, ...BS],
+    [6.3, ...BS], [7.2, 112, 100], [7.8, 116, 102], [8.3, 122, 114], [9.2, 156, 118], [10.0, 190, 128], [10.4, 206, 132], [11.39, 206, 132], [11.4, ...BS], [loop, ...BS]]);
+  const bR = ballOf(R, 5.5), bB = ballOf(B, 5.5), REST = [190, 100];
+  const ball = seq([[.3, at(REST)], [3.1, bR], [3.4, mv(bR(3.09), [-1, 92], 3.1, 3.4, 'lin')], [3.55, mv([-1, 92], [-5, 92.5], 3.4, 3.55)], [5.4, at([-5, 92.5])],
+    [6.3, at(REST)], [8.0, bR], [8.3, mv(bR(7.99), bB(8.3), 8.0, 8.3)], [10.4, bB], [10.7, mv(bB(10.39), [214, 134], 10.4, 10.7)], [11.4, at([214, 134])], [99, at(REST)]]);
+  const op = k1([[0, 1], [4.8, 1], [5.4, 0], [6.0, 1], [10.8, 1], [11.4, 0], [loop, 1]]);
+  const GK = kf([[0, 8, 100], [3.1, 8, 100], [3.4, 9, 108], [5.4, 9, 108], [6.0, 8, 100], [loop, 8, 100]]);
+  return {
+    loop, vb: '-14 -16 252 216', hall: true,
+    statics: g => {
+      zone(g, 88, 80, 14, 40); cone(g, 95, 80); cone(g, 95, 120); txt(g, 95, 73, 'VERTEIDIGER-ZONE', 4.6);
+      arrow(g, 'drib', [[186, 100], [134, 100], [124, 92], [114, 112], [86, 118]]); arrow(g, 'shot', [[72, 117], [3, 93]]);
+      txt(g, 221, 88, 'ROT', 5.5); txt(g, 120, 179, 'BLAU', 5.5, 'start'); txt(g, 200, 194, 'MITTELLINIE', 5);
+      txt(g, -8, 194, 'Andere Hallenhälfte spiegelverkehrt', 5, 'start');
+    },
+    hud: t => {
+      const sc = 'ROT ' + (t >= 3.4 ? 1 : 0) + ' : ' + (t >= 10.4 ? 1 : 0) + ' BLAU';
+      const h = t < 1.6 ? { txt: 'Rot dribbelt mit Tempo an', col: COL.red } : t < 2.4 ? { txt: 'Finte!', col: COL.violet } : t < 3.3 ? { txt: 'Vorbei und abschließen', col: COL.orange }
+        : t < 5.2 ? { txt: 'Tor: Punkt für Rot', col: COL.red, big: t < 4.4 ? 'TOR!' : '' } : t < 7.2 ? { txt: 'Runde 2: Blau darf raus', col: COL.blue }
+          : t < 8.0 ? { txt: 'Blau stellt sich seitlich', col: COL.blue } : t < 8.6 ? { txt: 'Ball erobert!', col: COL.green, big: 'BALL!' }
+            : t < 11.0 ? { txt: 'Über die Mittellinie: Punkt', col: COL.blue } : { txt: 'Nächstes Paar', col: '#fff' };
+      h.score = sc; return h;
+    },
+    actors: [{ kind: 'p', color: 'yellow', label: 'TW', pos: GK },
+      { kind: 'p', color: 'red', label: '2', pos: at([214, 100]) }, { kind: 'p', color: 'red', label: '3', pos: at([228, 100]) },
+      { kind: 'p', color: 'blue', label: '2', pos: at([88, 176]) }, { kind: 'p', color: 'blue', label: '3', pos: at([102, 176]) },
+      { kind: 'p', color: 'blue', label: '1', pos: B, op }, { kind: 'p', color: 'red', label: '1', pos: R, op }, { kind: 'ball', pos: ball, op }]
+  };
+}
+
 /* ================= Übungen ================= */
 
 export const DRILLS = [
@@ -2103,6 +2216,39 @@ export const DRILLS = [
     vars: [['Leichter', 'Blau startet 2 m weiter hinten'], ['Schwerer', 'Außentore nur 2 m breit'], ['Bei 13 Kindern', 'Im Feld mit 7 ist ein Kind Schiedsrichter und zählt die Punkte, nach jeder Runde wechseln']],
     tip: 'Mach das Abbremsen einmal vor: schnell hin, dann kleine Trippelschritte und tief in die Knie. Danach siehst du sofort, wer nur reinspringt und wer wirklich verteidigt.',
     legend: ['dot', 'run', 'drib']
+  },
+  {
+    id: 'sprintleiter', neu: '2026-12-14', cat: 'Aufwärmen', title: 'Sprint-Leiter', sub: '2 vor, 1 zurück', ort: ['Halle', 'Platz'], min: 12, anim: A_sprintleiter,
+    goal: 'Schnelligkeit und Koordination: kurzer Antritt, sauber abbremsen und rückwärts laufen. Mit Ball kommt die Ballführung mit der Sohle dazu.',
+    org: [['Feld', '2 Bahnen nebeneinander, 3 m Abstand, je 20 m'], ['Kinder', '2 Teams à 6, Rot gegen Blau'], ['Material', '10 Hütchen (je Bahn Start und 4 Hütchen im Abstand von ca. 5 m), ab Runde 3 ein Ball pro Kind']],
+    steps: ['Jedes Team steht hinter seinem Start-Hütchen. Davor liegen 4 Hütchen in einer Reihe, das erste ca. 5 m entfernt.', 'Auf Pfiff sprintet das erste Kind jedes Teams zum 1. Hütchen, berührt es und läuft rückwärts zum Start.', 'Dann sprintet es zum 2. Hütchen und läuft rückwärts zum 1. Hütchen, nicht bis zum Start. So geht es weiter: 2 Hütchen vor, 1 zurück.', 'Ist das 4. Hütchen berührt, startet das nächste Kind. Das fertige Kind läuft außen locker zurück und stellt sich hinten an.', 'Welches Team ist zuerst komplett durch? Das gibt einen Punkt.'],
+    rounds: [['R1', 'ohne Ball, Hütchen mit der Hand berühren'], ['R2', 'Start aus der Bauchlage'], ['R3', 'mit Ball: vor dribbeln, am Hütchen Sohle drauf, rückwärts den Ball mit der Sohle ziehen'], ['R4', 'mit Ball, nur schwacher Fuß'], ['R5', 'Finale ohne Ball, Rot gegen Blau']],
+    coaching: ['Antritt: tief bleiben, die ersten Schritte kurz und schnell, die Arme arbeiten mit.', 'Am Hütchen abbremsen mit kleinen Schritten und tief in den Knien, dann sofort rückwärts.', 'Rückwärts auf den Fußballen, Oberkörper leicht nach vorn, der Blick geht nach vorn.'],
+    vars: [['Leichter', 'Abstände auf 3 m verkürzen'], ['Schwerer', 'Statt rückwärts seitwärts im Sidestep zurück'], ['Weniger Warten', '3 Bahnen à 4 Kinder, dafür 15 Hütchen']],
+    tip: 'Schnelligkeit braucht Pausen. Lieber 5 schnelle Läufe mit Pause dazwischen als 10 müde Läufe. Wenn die Kinder langsamer werden, kurz durchatmen lassen.',
+    legend: ['dot', 'run']
+  },
+  {
+    id: 'fintenschule', neu: '2026-12-14', cat: 'Technik', title: 'Finten-Schule', sub: 'In Stufen vom Hütchen zum Gegner', ort: ['Halle', 'Platz'], min: 15, anim: A_fintenschule,
+    goal: 'Die Kinder lernen eine Finte richtig: erst langsam am Hütchen, dann mit Tempo, dann gegen einen echten Gegenspieler. So wird aus der Bewegung ein Werkzeug fürs Spiel.',
+    org: [['Feld', '4 Bahnen nebeneinander, je 12 × 4 m'], ['Kinder', 'je Bahn 3, jedes Kind mit Ball'], ['Material', '16 Hütchen (je Bahn ein Gegner-Hütchen nach 6 m und ein 2-m-Tor am Ende, dazu ein Start-Hütchen), 12 Bälle']],
+    steps: ['Du zeigst die Finte langsam vor, in drei Teilen: auf den Gegner zudribbeln, täuschen, mit Tempo weg. Alle machen sie einmal ohne Ball nach.', 'Das erste Kind jeder Bahn dribbelt aufs Gegner-Hütchen zu und macht 1 bis 2 m davor die Finte.', 'Danach beschleunigt es auf der anderen Seite am Hütchen vorbei und dribbelt durchs Tor.', 'Zurück geht es außen herum mit Ball. Das nächste Kind startet, sobald der Vordermann am Hütchen vorbei ist.', 'Alle 3 Minuten kommt die nächste Stufe. Ab Stufe 4 steht statt des Hütchens ein Kind als Gegner, es wechselt nach jedem Durchgang.'],
+    rounds: [['Stufe 1', 'Übersteiger am Hütchen, langsam'], ['Stufe 2', 'Übersteiger mit Tempo, beide Seiten'], ['Stufe 3', 'Schere oder Körpertäuschung'], ['Stufe 4', 'Kind als Gegner, bleibt stehen'], ['Stufe 5', 'Gegner darf einen Schritt zur Seite']],
+    coaching: ['Übersteiger: Der Fuß kreist von innen nach außen über den Ball, das Gewicht geht mit. Dann mit der Außenseite des anderen Fußes weg.', 'Der Abstand macht die Finte: 1 bis 2 m vor dem Gegner, nicht erst direkt vor ihm.', 'Nach der Finte explodieren: zwei schnelle Kontakte in den freien Raum.'],
+    vars: [['Leichter', 'Finte im Stand am Hütchen üben, ohne Anlauf'], ['Schwerer', 'Jede zweite Finte mit dem schwachen Fuß'], ['Wettkampf', 'Wer schafft in 60 Sekunden die meisten sauberen Durchgänge?']],
+    tip: 'Weniger reden, mehr zeigen. Lob gezielt, was du sehen willst, zum Beispiel: „Super, dein Gewicht ist mitgegangen!“ Dann wissen die Kinder genau, worauf es ankommt.',
+    legend: ['dot', 'drib', 'run']
+  },
+  {
+    id: 'fintenduell', neu: '2026-12-14', cat: '1 gegen 1', title: 'Finten-Duell', sub: 'Finte, vorbei, Abschluss', ort: ['Halle'], min: 15, anim: A_fintenduell,
+    goal: 'Die gelernte Finte im echten 1 gegen 1 anwenden: mit Tempo auf den Verteidiger zu, ihn ausspielen und schnell aufs Tor schießen.',
+    org: [['Feld', 'je Hallenhälfte ein Tor, 9 m davor eine Verteidiger-Zone (2 Hütchen, 4 m breit)'], ['Kinder', 'je Tor 6: 3 Rot greifen an, 2 Blau verteidigen, 1 Torwart'], ['Material', 'Handballtore, 4 Hütchen, Bälle bei Rot']],
+    steps: ['Rot wartet mit Ball an der Mittellinie. Blau steht in der Verteidiger-Zone zwischen den zwei Hütchen.', 'Rot dribbelt mit Tempo auf Blau zu, spielt ihn mit einer Finte aus und schließt ab. Ein Tor ist ein Punkt für Rot.', 'In Runde 1 darf Blau sich nur seitlich in der Zone bewegen. Ab Runde 2 darf Blau raus und den Ball erobern.', 'Erobert Blau den Ball, dribbelt Blau über die Mittellinie. Das ist ein Punkt für Blau.', 'Danach stellen sich beide wieder an. Nach 3 Minuten tauschen Rot und Blau die Aufgaben, der Torwart wechselt jede Runde.'],
+    rounds: [['R1', 'Blau bleibt in der Zone'], ['R2', 'Blau darf raus'], ['R3', 'Tor nach Finte zählt doppelt'], ['R4', 'Finale: Rot gegen Blau']],
+    coaching: ['Mit Tempo auf den Verteidiger zu, dann muss er stehen bleiben.', 'Finte zwei Schritte vor dem Gegner, dann in die andere Richtung beschleunigen.', 'Nach dem Vorbeigehen nicht weiter dribbeln: früh und flach ins lange Eck schießen.'],
+    vars: [['Leichter', 'Blau bleibt die ganze Zeit in der Zone'], ['Schwerer', 'Zwei Verteidiger-Zonen hintereinander'], ['Bei 13 Kindern', 'Am Tor mit 7 Kindern greifen 4 Rot an']],
+    tip: 'Frag nach einem Duell kurz: „Welche Finte hast du gemacht?“ Wer sie benennen kann, setzt sie beim nächsten Mal bewusster ein.',
+    legend: ['dot', 'drib', 'shot']
   }
 ];
 
