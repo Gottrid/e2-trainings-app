@@ -1706,6 +1706,42 @@ function A_fintenduell() {
   };
 }
 
+/* ---------- Eckla: 4 gegen 1 im Viereck ---------- */
+function A_eckla() {
+  const loop = 14, CEN = [110, 90];
+  const K = [[66, 46], [154, 46], [154, 134], [66, 134]];
+  const foot = i => add(K[i], unit(K[i], CEN), 6.5);
+  const DEF = [90, 100], X3 = foot(3)[0];
+  const pass = (a, b, t0) => mv(foot(a), foot(b), t0, t0 + .6, 'lin');
+  const ball = seq([
+    [.2, at(foot(0))], [.8, pass(0, 1, .2)], [1.2, at(foot(1))], [1.8, pass(1, 2, 1.2)], [2.2, at(foot(2))], [2.8, pass(2, 3, 2.2)], [3.2, at(foot(3))],
+    [3.485, pass(3, 0, 3.2)], [3.8, mv([X3, 92], DEF, 3.485, 3.8)], [5.0, at(DEF)], [5.6, mv(DEF, foot(3), 5.0, 5.6)], [5.8, at(foot(3))],
+    [6.4, pass(3, 0, 5.8)], [6.8, at(foot(0))], [7.4, pass(0, 1, 6.8)], [7.8, at(foot(1))], [8.4, pass(1, 2, 7.8)], [8.8, at(foot(2))], [9.4, pass(2, 3, 8.8)], [9.8, at(foot(3))],
+    [10.085, pass(3, 0, 9.8)], [10.4, mv([X3, 92], DEF, 10.085, 10.4)], [12.0, at(DEF)], [12.8, mv(DEF, foot(0), 12.0, 12.8)], [99, at(foot(0))]]);
+  // Blau startet in der Mitte, berührt den Ball und tauscht mit Rot 3. Danach umgekehrt.
+  const M = kf([[0, ...CEN], [.8, 118, 68], [1.8, 132, 92], [2.8, 108, 116], [3.45, 80, 92], [4.0, 80, 92], [4.6, 56, 100], [5.4, 66, 134],
+    [11.0, 66, 134], [11.5, 90, 118], [12.0, ...CEN], [loop, ...CEN]]);
+  const R3 = kf([[0, 66, 134], [4.4, 66, 134], [4.9, 90, 118], [5.4, ...CEN], [6.4, 98, 72], [7.4, 124, 70], [8.4, 134, 104], [9.4, 104, 118], [10.05, 80, 92],
+    [10.6, 80, 92], [11.2, 56, 100], [12.0, 66, 134], [loop, 66, 134]]);
+  const passes = t => t < .8 ? 0 : t < 1.8 ? 1 : t < 2.8 ? 2 : t < 3.485 ? 3 : t < 6.4 ? 0 : t < 7.4 ? 1 : t < 8.4 ? 2 : t < 9.4 ? 3 : t < 10.085 ? 4 : 0;
+  return {
+    loop, vb: '30 -12 170 170',
+    statics: g => {
+      zone(g, 75, 55, 70, 70); [[75, 55], [145, 55], [145, 125], [75, 125]].forEach(p => cone(g, p[0], p[1]));
+      arrow(g, 'pass', [[82, 51], [138, 51]]); arrow(g, 'pass', [[150, 62], [150, 118]]);
+      txt(g, 110, 153, '7 × 7 m · bei 12 Kindern 2 Vierecke à 6', 5.5);
+    },
+    hud: t => {
+      const h = t < 3.4 ? { txt: 'Höchstens 2 Kontakte', col: '#fff' } : t < 4.3 ? { txt: 'Mitte berührt den Ball!', col: COL.blue, big: 'BERÜHRT!' }
+        : t < 5.8 ? { txt: 'Wer ihn verliert, geht rein', col: COL.yellow } : t < 10.0 ? { txt: 'Ball laufen lassen', col: COL.green }
+          : t < 10.9 ? { txt: 'Wieder berührt!', col: COL.red, big: 'BERÜHRT!' } : t < 12.8 ? { txt: 'Tauschen: raus und rein', col: COL.yellow } : { txt: 'Neu anspielen', col: '#fff' };
+      h.score = 'PÄSSE ' + passes(t); return h;
+    },
+    actors: [{ kind: 'p', color: 'red', label: '1', pos: at(K[0]) }, { kind: 'p', color: 'red', label: '2', pos: at(K[1]) }, { kind: 'p', color: 'red', label: '4', pos: at(K[2]) },
+      { kind: 'p', color: 'red', label: '3', pos: R3 }, { kind: 'p', color: 'blue', label: 'M', pos: M }, { kind: 'ball', pos: ball }]
+  };
+}
+
 /* ================= Übungen ================= */
 
 export const DRILLS = [
@@ -2249,6 +2285,17 @@ export const DRILLS = [
     vars: [['Leichter', 'Blau bleibt die ganze Zeit in der Zone'], ['Schwerer', 'Zwei Verteidiger-Zonen hintereinander'], ['Bei 13 Kindern', 'Am Tor mit 7 Kindern greifen 4 Rot an']],
     tip: 'Frag nach einem Duell kurz: „Welche Finte hast du gemacht?“ Wer sie benennen kann, setzt sie beim nächsten Mal bewusster ein.',
     legend: ['dot', 'drib', 'shot']
+  },
+  {
+    id: 'eckla', neu: '2026-12-14', cat: 'Passspiel', title: 'Eckla', sub: '4 gegen 1 im Viereck', ort: ['Halle', 'Platz'], min: 10, anim: A_eckla,
+    goal: 'Passen unter Druck: schnell, genau und mit höchstens zwei Kontakten. Der Mittelmann lernt, Passwege zuzustellen und den Ball zu erobern.',
+    org: [['Feld', 'Viereck 7 × 7 m, an jeder Ecke ein Hütchen'], ['Kinder', 'je Viereck 4 außen und 1 in der Mitte. Bei 12 Kindern 2 Vierecke à 6, dann sind 2 in der Mitte'], ['Material', '8 Hütchen, 2 Bälle']],
+    steps: ['An jeder Ecke steht ein Kind, ein Kind ist in der Mitte.', 'Die Außenspieler passen sich den Ball zu. Jeder hat höchstens 2 Kontakte.', 'Der Mittelmann versucht, den Ball zu berühren oder abzufangen.', 'Berührt er den Ball, geht das Kind in die Mitte, das den Ball verloren hat. Der Mittelmann übernimmt seine Ecke.', 'Auch ein Fehlpass oder ein dritter Kontakt zählt als Ballverlust.'],
+    rounds: [['R1', '2 Kontakte'], ['R2', 'Annahme mit dem Fuß weiter weg vom Mittelmann'], ['R3', 'Pässe zählen: 10 am Stück sind ein Punkt'], ['R4', 'wer kann, spielt direkt']],
+    coaching: ['Offen stehen: Der Körper zeigt ins Viereck, dann siehst du beide Mitspieler.', 'Vor der Annahme schauen: Wo steht der Mittelmann? Dann zur freien Seite weiterspielen.', 'Mittelmann: Nicht wild hinterherlaufen, sondern den nächsten Pass zustellen.'],
+    vars: [['Leichter', 'Viereck 8 × 8 m oder 3 Kontakte'], ['Schwerer', 'Viereck 6 × 6 m oder nur direkt'], ['Wettkampf', 'Welches Viereck schafft die meisten 10er-Serien?']],
+    tip: 'Bleibt ein Kind lange in der Mitte, hilft eine einfache Regel: Nach 60 Sekunden wird sowieso gewechselt. So bleibt es für alle ein Spaß.',
+    legend: ['dot', 'pass']
   }
 ];
 
