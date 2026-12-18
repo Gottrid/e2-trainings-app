@@ -3,6 +3,37 @@
 
 export const SESSIONS = [
   {
+    id: '2026-12-21',
+    date: '2026-12-21',
+    title: 'Blitzkonter',
+    h1: ['Blitz', 'konter'],
+    cover: 'pingpong',
+    theme: 'Umschalten: Ball gewonnen, ab nach vorn',
+    ort: 'Halle',
+    kinder: 12,
+    intro: 'Letzte Woche haben die Kinder gelernt, ihren Gegner mit einer Finte auszuspielen. Heute geht es um den Moment danach: Wer nach Ballgewinn oder Ballverlust schneller umschaltet, gewinnt.',
+    ansage: '„Heute lernt ihr den Blitzkonter: Ball gewonnen, sofort nach vorn, Ball verloren, sofort zurück!“',
+    plan: [
+      { d: 'rotblau', min: 10 },
+      { d: 'ballraeuber', min: 10 },
+      { pause: 3, notes: ['Trinken und durchatmen.', 'Umbau für die Abpraller-Runde: je Hallenhälfte 4 Hütchen an der Wand, 4 als Slalom und 2 Langbänke. Die 4 Hütchen vom Ballräuber-Feld wandern mit.', 'Einteilen: je Tor 6 Kinder, einer geht ins Tor, einer als Passspieler ins 2. Tor.', 'Danach fürs Wettrennen: Bänke an die Wand, je Hallenhälfte 3 Rot und 3 Blau mit Nummern an der Mittellinie, 2 Hütchen bleiben stehen.', 'Für den Ping-Pong-Konter: in jedes Tor 4 Bälle, 4 Hütchen markieren die Wartezonen in den Ecken.'] },
+      { d: 'abpraller', min: 12 },
+      { d: 'rennen', min: 10 },
+      { d: 'pingpong', min: 15 },
+      { d: 'liga', min: 30, regel: 'Tor innerhalb von 5 Sekunden nach einem Ballgewinn zählt doppelt. Du zählst nach dem Ballgewinn laut bis 5 und rufst bei einem Treffer „Blitz!“.' }
+    ],
+    material: [
+      ['14', 'Bälle (12 + 2 Reserve)'],
+      ['16', 'Hütchen (4 fürs Feld bei Rot oder Blau und beim Ballräuber, dann 16 für die Abpraller-Runde, 2 fürs Wettrennen, 4 für die Wartezonen beim Ping-Pong-Konter)'],
+      ['4', 'Langbänke (2 je Hallenhälfte für die Abpraller-Runde)'],
+      ['12', 'Leibchen: 6 Rot, 6 Blau'],
+      ['3', 'gelbe Leibchen für die Ballräuber'],
+      ['2', 'Handballtore (in der Halle)'],
+      ['1', 'Pfeife'],
+      ['12', 'Trinkflaschen, Kinder bringen eigene mit']
+    ]
+  },
+  {
     id: '2026-12-14',
     date: '2026-12-14',
     title: 'Finten-Werkstatt',
