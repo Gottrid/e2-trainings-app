@@ -2501,6 +2501,79 @@ function A_koerperteile() {
   };
 }
 
+/* ================= Neue Übungen 25.12. ================= */
+const DARKT = 'rgba(20,33,58,.85)';
+
+/* ---------- Druck und Sichern: 2 gegen 2, einer drückt, einer sichert ---------- */
+function A_drucksichern() {
+  const loop = 10, RS = 8.9;
+  // Rot greift Tor rechts an. Blau 1 drückt, Blau 2 sichert. Nach dem Pass tauschen sie, Blau 2 erobert den Ball und kontert über die Mittellinie.
+  const R1 = kf([[0, 224, 64], [1.0, 224, 64], [2.6, 286, 70], [3.0, 288, 68], [4.4, 296, 52], [RS - .01, 296, 52], [RS, 224, 64], [loop, 224, 64]]);
+  const R2 = kf([[0, 224, 140], [1.0, 224, 140], [2.6, 282, 138], [3.0, 288, 137], [4.4, 302, 131], [4.9, 307, 127], [5.3, 308, 127], [7.6, 258, 146], [RS - .01, 258, 146], [RS, 224, 140], [loop, 224, 140]]);
+  const D1 = kf([[0, 386, 64], [.5, 386, 64], [2.4, 308, 73], [3.0, 307, 74], [4.2, 334, 98], [5.4, 334, 98], [7.6, 300, 116], [RS - .01, 300, 116], [RS, 386, 64], [loop, 386, 64]]);
+  const D2 = kf([[0, 386, 136], [.5, 386, 136], [2.4, 336, 106], [3.0, 335, 106], [4.3, 324, 121], [5.0, 324, 121], [5.6, 330, 146], [6.6, 286, 168], [7.6, 194, 160], [RS - .01, 194, 160], [RS, 386, 136], [loop, 386, 136]]);
+  const bR1 = ballOf(R1, 5.5), bR2 = ballOf(R2, 5.5), bD2 = ballOf(D2, 5.5), BT = [213, 27];
+  const ball = seq([[.4, at(BT)], [1.0, mv(BT, bR1(1.02), .4, 1.0)], [2.6, bR1], [3.0, mv(() => bR1(2.59), bR2(3.0), 2.6, 3.0)], [4.9, bR2],
+    [5.15, mv(() => bR2(4.89), bD2(5.15), 4.9, 5.15)], [7.55, bD2], [RS, at(bD2(7.5))], [99, at(BT)]]);
+  const op = k1([[0, 1], [8.2, 1], [8.7, 0], [9.2, 0], [9.7, 1], [loop, 1]]);
+  return {
+    loop, vb: '178 -16 236 232', hall: true,
+    statics: g => {
+      [[224, 64], [224, 140]].forEach(p => cone(g, p[0], p[1]));
+      arrow(g, 'pass', [[212, 32], [221, 55]]); arrow(g, 'drib', [[232, 65], [278, 70]]);
+      arrow(g, 'run', [[378, 66], [318, 72]]); arrow(g, 'run', [[378, 132], [344, 110]]); arrow(g, 'pass', [[287, 78], [288, 128]]);
+      txt(g, 318, 62, 'DRUCK', 6, 'start', COL.red); txt(g, 340, 142, 'SICHERN', 6, 'start', DARKT);
+      [[196, 16], [195, 26]].forEach(p => ballIcon(g, p[0], p[1]));
+      txt(g, 406, 210, 'Tor = 1 Punkt Rot · Ballgewinn und über die Mittellinie = 1 Punkt Blau', 5.3, 'end');
+    },
+    hud: t => {
+      const h = t < 1.0 ? { txt: 'Pass, Blau läuft raus', col: COL.orange } : t < 1.8 ? { txt: 'Blau 1 macht Druck', col: COL.red }
+        : t < 2.6 ? { txt: 'Blau 2 sichert schräg', col: COL.blue } : t < 3.4 ? { txt: 'Pass! Aufgaben tauschen', col: COL.yellow }
+          : t < 4.9 ? { txt: 'Jetzt drückt Blau 2', col: COL.red } : t < 5.6 ? { txt: 'Ball erobert!', col: COL.green, big: 'BALL!' }
+            : t < 7.4 ? { txt: 'Konter zur Mittellinie', col: COL.blue } : t < RS ? { txt: 'Punkt für Blau', col: COL.green } : { txt: 'Nächster Angriff', col: '#fff' };
+      h.score = 'ROT 0 : ' + (t >= 7.4 && t < RS ? 1 : 0) + ' BLAU'; return h;
+    },
+    actors: [{ kind: 'coach', label: 'T', pos: at([206, 20]) }, { kind: 'p', color: 'red', label: '3', pos: at([214, 186]) }, { kind: 'p', color: 'blue', label: 'TW', pos: at([392, 100]) },
+      { kind: 'p', color: 'red', label: '1', pos: R1, op }, { kind: 'p', color: 'red', label: '2', pos: R2, op },
+      { kind: 'p', color: 'blue', label: '1', pos: D1, op }, { kind: 'p', color: 'blue', label: '2', pos: D2, op }, { kind: 'ball', pos: ball, op }]
+  };
+}
+/* ---------- Halt durch!: allein gegen zwei, bis der Helfer zurück ist ---------- */
+function A_haltdurch() {
+  const loop = 10, RS = 8.6;
+  // Rot greift Tor links 2 gegen 1 an. Der Helfer läuft erst ums Wendehütchen, der Verteidiger bremst. Dann fängt der Helfer den Pass ab und kontert.
+  const R1 = kf([[0, 190, 62], [.4, 190, 62], [2.6, 126, 74], [3.6, 106, 80], [4.0, 103, 81], [4.4, 102, 81], [6.6, 160, 78], [RS - .01, 160, 78], [RS, 190, 62], [loop, 190, 62]]);
+  const R2 = kf([[0, 190, 138], [.4, 190, 138], [2.6, 128, 134], [3.6, 110, 131], [4.2, 105, 130], [4.5, 105, 130], [6.6, 168, 136], [RS - .01, 168, 136], [RS, 190, 138], [loop, 190, 138]]);
+  const V = kf([[0, 92, 100], [.4, 92, 100], [1.4, 106, 98], [2.6, 99, 97], [3.6, 90, 94], [4.4, 88, 92], [4.8, 88, 92], [6.6, 124, 98], [RS - .01, 124, 98], [RS, 92, 100], [loop, 92, 100]]);
+  const H = kf([[0, 184, 100], [.3, 184, 100], [.8, 202, 89], [1.15, 217, 100], [1.5, 202, 111], [2.4, 160, 115], [3.4, 118, 116], [4.0, 100, 113], [4.45, 100, 112],
+    [4.7, 104, 110], [5.2, 124, 106], [6.4, 172, 106], [7.2, 214, 118], [RS - .01, 214, 118], [RS, 184, 100], [loop, 184, 100]], 'lin');
+  const bR1 = ballOf(R1, 5.5), bH = ballOf(H, 5.5), REST = [184.6, 63], INT = [101, 106];
+  const ball = seq([[.4, at(REST)], [4.0, bR1], [4.45, mv(() => bR1(3.99), INT, 4.0, 4.45)], [4.7, mv(INT, bH(4.72), 4.45, 4.7)], [7.1, bH], [RS, at(bH(7.05))], [99, at(REST)]]);
+  const op = k1([[0, 1], [7.8, 1], [8.3, 0], [8.9, 0], [9.4, 1], [loop, 1]]);
+  return {
+    loop, vb: '-14 -16 244 232', hall: true,
+    statics: g => {
+      [[190, 62], [190, 138], [208, 100]].forEach(p => cone(g, p[0], p[1]));
+      txt(g, 227, 128, 'WENDEHÜTCHEN', 5, 'end', DARKT);
+      arrow(g, 'drib', [[183, 65], [130, 76]]); arrow(g, 'run', [[183, 138], [136, 134]]);
+      arrow(g, 'run', [[188, 95], [202, 85], [221, 100], [202, 115], [160, 119], [122, 120]]);
+      arrow(g, 'run', [[104, 104], [94, 100]]);
+      txt(g, 66, 76, 'BREMSEN', 6, 'middle', COL.blue);
+      txt(g, -8, 210, 'Tor = 1 Punkt Rot · Ballgewinn oder 10 Sekunden um = 1 Punkt Blau', 5.3, 'start');
+    },
+    hud: t => {
+      const h = t < .4 ? { txt: 'Pfiff! Rot greift an', col: COL.red } : t < 1.5 ? { txt: 'Helfer muss ums Hütchen', col: COL.blue }
+        : t < 2.6 ? { txt: 'Allein? Rückwärts laufen!', col: COL.yellow } : t < 3.4 ? { txt: 'Passweg zustellen', col: COL.yellow }
+          : t < 4.2 ? { txt: 'Hilfe kommt: 2 gegen 2', col: COL.blue } : t < 4.9 ? { txt: 'Abgefangen!', col: COL.green, big: 'BALL!' }
+            : t < 6.9 ? { txt: 'Konter zur Mittellinie', col: COL.blue } : t < RS ? { txt: 'Punkt für Blau', col: COL.green } : { txt: 'Nächster Angriff', col: '#fff' };
+      h.score = 'ROT 0 : ' + (t >= 6.9 && t < RS ? 1 : 0) + ' BLAU'; return h;
+    },
+    actors: [{ kind: 'p', color: 'blue', label: 'TW', pos: at([8, 100]) }, { kind: 'p', color: 'red', label: '3', pos: at([214, 184]) },
+      { kind: 'p', color: 'red', label: '1', pos: R1, op }, { kind: 'p', color: 'red', label: '2', pos: R2, op },
+      { kind: 'p', color: 'blue', label: '1', pos: V, op }, { kind: 'p', color: 'blue', label: '2', pos: H, op }, { kind: 'ball', pos: ball, op }]
+  };
+}
+
 /* ================= Übungen ================= */
 
 export const DRILLS = [
@@ -3319,6 +3392,28 @@ export const DRILLS = [
     vars: [['Leichter', 'Hohe Hütchen oder Kegel als Ziel'], ['Schwerer', '2 Hütchen pro Team'], ['Bei 13 Kindern', 'Ein Joker spielt immer mit dem Team, das den Ball hat']],
     tip: 'Zähl die Hütchen laut mit, die noch stehen: „Blau hat nur noch eins!“ Das spornt beide Teams an.',
     legend: ['dot', 'pass', 'shot']
+  },
+  {
+    id: 'drucksichern', neu: '2026-12-25', cat: 'Spielform', title: 'Druck und Sichern', sub: '2 gegen 2: einer geht drauf, einer hilft', ort: ['Halle'], min: 12, anim: A_drucksichern,
+    goal: 'Zu zweit verteidigen: Wer näher am Ball ist, macht Druck. Der Partner sichert schräg dahinter. Wandert der Ball, tauschen beide die Aufgaben.',
+    org: [['Feld', 'je Hallenhälfte ein Tor, Start an der Mittellinie'], ['Kinder', 'je Hälfte 3 Rot und 3 Blau: Blau stellt Torwart und 2 Verteidiger'], ['Material', 'Handballtore, 4 Hütchen als Startmarken, Bälle beim Trainer, Leibchen']],
+    steps: ['Zwei Rote stehen an der Mittellinie auf den Startmarken, 8 m auseinander. Der dritte Rote wartet an der Seite.', 'Zwei Blaue stehen neben ihrem Tor, der dritte Blaue ist Torwart.', 'Du passt zu einem Roten. Rot greift 2 gegen 2 aufs Tor an, Blau läuft sofort raus.', 'Der Blaue, der näher am Ball ist, macht Druck. Der andere stellt sich schräg dahinter und sichert. Nach jedem Pass tauschen die beiden.', 'Tor für Rot ist 1 Punkt. Erobert Blau den Ball und dribbelt über die Mittellinie, gibt es 1 Punkt für Blau.', 'Nach jedem Angriff kommt der wartende Rote für den Schützen rein. Alle 3 Minuten tauschen Rot und Blau, der Torwart wechselt jedes Mal.'],
+    rounds: [['R1', 'Rot im Gehtempo, Blau übt die Wege'], ['R2', 'volles Tempo'], ['R3', 'Rot hat nur 8 Sekunden'], ['R4', 'Finale: Ballgewinn zählt 2 Punkte']],
+    coaching: ['Der Nähere geht drauf: schnell anlaufen, abbremsen, seitlich stellen.', 'Der Zweite steht schräg hinter dem Partner, etwa 3 Schritte entfernt. Kommt Rot vorbei, ist er sofort da.', 'Pass gespielt? Laut „Ich!“ rufen und die Aufgaben tauschen.'],
+    vars: [['Leichter', 'Rot darf nur einmal passen'], ['Schwerer', '3 gegen 2: Der wartende Rote spielt mit'], ['Bande', 'Rot darf über die Wand passen'], ['Bei 13 Kindern', 'Bei Rot wartet ein Kind mehr an der Seite']],
+    tip: 'Lass die Kinder laut sprechen. Der Druckmacher ruft „Ich!“, der Sichernde ruft „Hinter dir!“. Wer redet, verteidigt besser, und du hörst sofort, ob die Aufgaben klar sind.',
+    legend: ['dot', 'pass', 'run', 'drib']
+  },
+  {
+    id: 'haltdurch', neu: '2026-12-25', cat: '1 gegen 1', title: 'Halt durch!', sub: 'Allein gegen zwei, bis Hilfe kommt', ort: ['Halle'], min: 12, anim: A_haltdurch,
+    goal: 'Ein Verteidiger allein gegen zwei Angreifer: Er springt nicht rein, sondern bremst den Angriff, bis sein Partner zurück ist. Dann holen sich beide zusammen den Ball.',
+    org: [['Feld', 'je Hallenhälfte ein Tor'], ['Kinder', 'je Hälfte 3 Rot und 3 Blau: Blau stellt Torwart, Verteidiger und Helfer'], ['Material', 'Handballtore, 6 Hütchen (je Hälfte 2 Startmarken und 1 Wendehütchen), Bälle, Leibchen']],
+    steps: ['Zwei Rote starten mit einem Ball an der Mittellinie. Der dritte Rote wartet an der Seite.', 'Der blaue Verteidiger steht 9 m vor dem Tor, der Torwart im Tor. Der blaue Helfer steht an der Mittellinie zwischen den Roten.', 'Auf Pfiff greift Rot an. Der Helfer läuft zuerst um das Wendehütchen 1 m hinter der Mittellinie und sprintet dann zurück.', 'Bis dahin ist der Verteidiger allein. Er läuft rückwärts, bleibt zwischen Ball und Tor und stellt den Pass zum zweiten Roten zu.', 'Tor für Rot ist 1 Punkt. Erobert Blau den Ball und dribbelt über die Mittellinie, gibt es 1 Punkt für Blau. Braucht Rot länger als 10 Sekunden, auch.', 'Nach jedem Angriff kommt der wartende Rote rein. Blau wechselt alle 2 Minuten die Rollen, nach 6 Minuten tauschen Rot und Blau.'],
+    rounds: [['R1', 'Helfer startet ohne Wendehütchen'], ['R2', 'mit Wendehütchen'], ['R3', 'Rot hat nur 7 Sekunden'], ['R4', 'Finale: Ballgewinn zählt 2 Punkte']],
+    coaching: ['Allein? Nicht reinspringen. Lauf rückwärts und gewinn Zeit, bis dein Partner da ist.', 'Stell dich so, dass du den Ballführer bremst und den Pass zum anderen zustellst. Knie tief, Blick auf den Ball.', 'Helfer: Volles Tempo zurück und laut „Bin da!“ rufen. Dann geht der Erste drauf und du sicherst.'],
+    vars: [['Leichter', 'Wendehütchen direkt auf der Mittellinie'], ['Schwerer', 'Wendehütchen 3 m hinter der Mittellinie'], ['Bande', 'Rot darf über die Wand passen, Blau muss auch diesen Weg zustellen'], ['Bei 13 Kindern', 'Bei Rot wartet ein Kind mehr an der Seite']],
+    tip: 'Zähl laut die Sekunden mit. Die Kinder merken schnell: Jede Sekunde, die der Verteidiger rausholt, hilft Blau. So wird Bremsen genauso cool wie Ballerobern.',
+    legend: ['dot', 'pass', 'run', 'drib']
   }
 
 ];

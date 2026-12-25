@@ -3,6 +3,36 @@
 
 export const SESSIONS = [
   {
+    id: '2026-12-28',
+    date: '2026-12-28',
+    title: 'Abwehrchefs',
+    h1: ['Abwehr', 'chefs'],
+    cover: 'drucksichern',
+    theme: 'Verteidigen: Ball erobern im Team',
+    ort: 'Halle',
+    kinder: 12,
+    intro: 'Letzte Woche haben die Kinder nach dem Ballgewinn blitzschnell umgeschaltet. Heute lernen sie, wie man den Ball überhaupt erobert: erst allein im 1 gegen 1, dann zu zweit mit Druck und Sichern und am Ende als ganzes Team im Banden-Fußball.',
+    ansage: '„Heute werdet ihr Abwehrchefs: Einer macht Druck, einer sichert, und zusammen holen wir uns den Ball!“',
+    plan: [
+      { d: 'ballsumo', min: 10 },
+      { d: 'mittezu', min: 12 },
+      { d: 'drucksichern', min: 12 },
+      { pause: 3, notes: ['Trinken und durchatmen.', 'Umbau für Halt durch!: Die 4 Startmarken an der Mittellinie bleiben liegen. Dazu je Hallenhälfte 1 Wendehütchen 1 m hinter die Mittellinie, zwischen die Startmarken.', 'Einteilen: je Tor 3 Rot und 3 Blau. Blau stellt Torwart, Verteidiger und Helfer.', 'Danach für den Banden-Fußball: Hütchen einsammeln, je Hallenhälfte 2 Langbänke umgedreht an die Enden legen. 4 Dreierteams bilden.'] },
+      { d: 'haltdurch', min: 12 },
+      { d: 'bandenfussball', min: 11 },
+      { d: 'liga', min: 30, regel: 'Tor zählt doppelt, wenn der Torschütze oder der Vorlagengeber den Ball vorher selbst erobert hat. Das Kind ruft „Erobert!“, du entscheidest.' }
+    ],
+    material: [
+      ['14', 'Bälle (12 + 2 Reserve)'],
+      ['16', 'Hütchen (4 fürs Ball-Sumo-Feld, 12 für Mitte zu!, davon 4 als Startmarken bei Druck und Sichern und 6 bei Halt durch!)'],
+      ['4', 'Langbänke (2 je Hallenhälfte für den Banden-Fußball)'],
+      ['12', 'Leibchen: 6 Rot, 6 Blau'],
+      ['2', 'Handballtore (in der Halle)'],
+      ['1', 'Pfeife'],
+      ['12', 'Trinkflaschen, Kinder bringen eigene mit']
+    ]
+  },
+  {
     id: '2026-12-21',
     date: '2026-12-21',
     title: 'Blitzkonter',
